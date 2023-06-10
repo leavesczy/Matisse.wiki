@@ -11,6 +11,11 @@
 - 支持自定义主题，默认提供了日夜间两套主题
 - 支持多种拍照策略，可以自由选择是否要申请权限
 
+关联的文章：
+
+- [Android 13 媒体权限适配指南](https://juejin.cn/post/7159999910748618766)
+- [Jetpack Compose 实现一个图片选择框架](https://juejin.cn/post/7108420791502372895)
+
 # 二、导入依赖 [![](https://jitpack.io/v/leavesCZY/Matisse.svg)](https://jitpack.io/#leavesCZY/Matisse)
 
 ```kotlin
