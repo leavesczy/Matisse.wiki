@@ -41,6 +41,8 @@ dependencies {
 
 此外，还有一些注意事项
 
+- Jetpack Compose 在 debug 和 release 模式下性能差异较大，建议进行性能测试时使用 release 包，这里也提供 Apk 下载：[Releases](https://github.com/leavesCZY/Matisse/releases)
+
 - 由于 Matisse 是通过 Jetpack Compose 来实现 UI 层的，所以即使引用方没有直接使用 Jetpack Compose，也需要开启对 Jetpack Compose 的支持。kotlinCompilerExtensionVersion 的具体版本取决于引用方的 Kotlin 版本：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
 
   ```kotlin
