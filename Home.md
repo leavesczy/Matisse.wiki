@@ -34,13 +34,6 @@ dependencies {
 
 # 三、接入说明
 
-- 0.0.9 ~ 0.0.14 版本只支持选择图片
-- 1.0.0 版本开始支持选择视频，并允许外部自定义加载图片的逻辑。此版本进行了大范围重构，性能较之前也有所提升，如遇到问题请提 issues 反馈
-
-请参照对应版本的接入指南进行接入
-
-此外还有一些注意事项
-
 - Jetpack Compose 在 debug 和 release 模式下性能差异较大，建议进行性能测试时使用 release 包，这里也提供 Apk 下载：[Releases](https://github.com/leavesCZY/Matisse/releases)
 
 - Matisse 通过 compose-bom 来管理依赖，当前对应的版本是 `2023.04.00`。由于 Jetpack Compose 的迭代速度很快，一些 API 可能会随着版本更迭而变化，如果遇到崩溃问题，可以先检查下是否由于 Jetpack Compose 使用的是非 release 版本造成的
