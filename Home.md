@@ -36,9 +36,9 @@ dependencies {
 
 - Jetpack Compose 在 debug 和 release 模式下性能差异较大，建议进行性能测试时使用 release 包，这里也提供 Apk 下载：[Releases](https://github.com/leavesCZY/Matisse/releases)
 
-- Matisse 通过 compose-bom 来管理依赖，当前对应的版本是 `2023.04.00`。由于 Jetpack Compose 的迭代速度很快，一些 API 可能会随着版本更迭而变化，如果遇到崩溃问题，可以先检查下是否由于 Jetpack Compose 使用的是非 release 版本造成的
+- Matisse 通过 compose-bom 来管理依赖，当前对应的版本是 `2023.04.00`。由于 Jetpack Compose 的迭代速度很快，一些 API 会随着版本更迭而变化，Matisse 和非 release 版本的 Compose 可能不完全兼容。因此如果遇到崩溃问题的话，可以先检查下是否由于项目中使用的是非 release 版本的 Compose 依赖造成的
 
-- 由于 Matisse 是通过 Jetpack Compose 来实现 UI 层的，所以即使引用方没有直接使用 Jetpack Compose，也需要开启对 Jetpack Compose 的支持。kotlinCompilerExtensionVersion 的具体版本取决于引用方的 Kotlin 版本：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
+- 由于引用方必须实现 ImageEngine，因此引用方项目也需要开启对 Jetpack Compose 的支持。kotlinCompilerExtensionVersion 的具体版本取决于引用方的 Kotlin 版本：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
 
   ```kotlin
   android {
