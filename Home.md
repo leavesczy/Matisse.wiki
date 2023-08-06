@@ -25,13 +25,13 @@
 dependencyResolutionManagement {
     repositories {
         maven {
-            url "https://jitpack.io"
+            setUrl("https://jitpack.io")
         }
     }
 }
 
 dependencies {
-    implementation "com.github.leavesCZY:Matisse:latestVersion"
+    implementation("com.github.leavesCZY:Matisse:latestVersion")
 }
 ```
 
