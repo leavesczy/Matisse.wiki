@@ -2,7 +2,7 @@
 
 一个用 Jetpack Compose 实现的 Android 图片/视频 选择框架
 
-特点 & 优势：
+特点：
 
 - 适配到 Android 13
 - 解决了多个系统兼容性问题
@@ -43,13 +43,13 @@ dependencies {
 
 - 由于引用方必须实现 ImageEngine，因此如果引用方项目之前没有使用到 Jetpack Compose 的话，需要开启对 Jetpack Compose 的支持。kotlinCompilerExtensionVersion 的具体版本取决于引用方的 Kotlin 版本：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
 
-  ```
-  android {
-      buildFeatures {
-          compose true
-      }
-      composeOptions {
-          kotlinCompilerExtensionVersion "x.x.x"
-      }
+```
+android {
+  buildFeatures {
+      compose = true
   }
-  ```
+  composeOptions {
+      kotlinCompilerExtensionVersion = "x.x.x"
+  }
+}
+```
