@@ -52,7 +52,7 @@ Jetpack Compose：
 ```kotlin
 val mediaPickerLauncher =
     rememberLauncherForActivityResult(contract = MatisseContract()) { result: List<MediaResource>? ->
-        if (result.isNotEmpty()) {
+        if (!result.isNullOrEmpty()) {
             val mediaResource = result[0]
             val uri = mediaResource.uri
             val path = mediaResource.path
@@ -65,7 +65,7 @@ val matisse = Matisse(
     maxSelectable = 1,
     mediaFilter = DefaultMediaFilter(supportedMimeTypes = MimeType.ofImage(hasGif = true)),
     imageEngine = CoilImageEngine(),
-    captureStrategy = SmartCaptureStrategy("yourFileProvider.authority")
+    captureStrategy = NothingCaptureStrategy
 )
 mediaPickerLauncher.launch(matisse)
 ```
@@ -75,7 +75,7 @@ View：
 ```kotlin
 private val mediaPickerLauncher =
     registerForActivityResult(MatisseContract()) { result: List<MediaResource>? ->
-        if (result.isNotEmpty()) {
+        if (!result.isNullOrEmpty()) {
             val mediaResource = result[0]
             val uri = mediaResource.uri
             val path = mediaResource.path
@@ -88,7 +88,7 @@ val matisse = Matisse(
     maxSelectable = 1,
     mediaFilter = DefaultMediaFilter(supportedMimeTypes = MimeType.ofImage(hasGif = true)),
     imageEngine = CoilImageEngine(),
-    captureStrategy = SmartCaptureStrategy("yourFileProvider.authority")
+    captureStrategy = NothingCaptureStrategy
 )
 mediaPickerLauncher.launch(matisse)
 ```
@@ -110,7 +110,7 @@ val takePictureLauncher =
         }
     }
 
-takePictureLauncher.launch(MatisseCapture(captureStrategy = SmartCaptureStrategy("yourFileProvider.authority")))
+takePictureLauncher.launch(MatisseCapture(captureStrategy = MediaStoreCaptureStrategy()))
 ```
 
 View：
@@ -126,7 +126,7 @@ private val takePictureLauncher =
         }
     }
 
-takePictureLauncher.launch(MatisseCapture(captureStrategy = SmartCaptureStrategy("yourFileProvider.authority")))
+takePictureLauncher.launch(MatisseCapture(captureStrategy = MediaStoreCaptureStrategy()))
 ```
 
 # 四、请求参数
