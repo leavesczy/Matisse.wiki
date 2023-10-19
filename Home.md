@@ -21,7 +21,10 @@
 
 ```kotlin
 dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        google()
+        mavenCentral()
         maven {
             setUrl("https://jitpack.io")
         }
@@ -42,13 +45,13 @@ Matisse 一共包含两个 ActivityResultContract，分别有不同的作用
 
 ## 1、MatisseContract
 
-通过 Matisse 类来传递启动参数，在回调函数里获取用户选择的图片或视频，返回值类型为 `List<MediaResource>`。如果设置了允许拍摄照片的话，返回的也可能是用户刚拍摄的照片
+通过 Matisse 类来传递启动参数，在回调函数里获取用户选择的图片或视频，返回值类型为 `List<MediaResource>?`。如果设置了允许拍摄照片的话，返回的也可能是用户刚拍摄的照片
 
 Jetpack Compose：
 
 ```kotlin
 val mediaPickerLauncher =
-    rememberLauncherForActivityResult(contract = MatisseContract()) { result: List<MediaResource> ->
+    rememberLauncherForActivityResult(contract = MatisseContract()) { result: List<MediaResource>? ->
         if (result.isNotEmpty()) {
             val mediaResource = result[0]
             val uri = mediaResource.uri
@@ -71,7 +74,7 @@ View：
 
 ```kotlin
 private val mediaPickerLauncher =
-    registerForActivityResult(MatisseContract()) { result: List<MediaResource> ->
+    registerForActivityResult(MatisseContract()) { result: List<MediaResource>? ->
         if (result.isNotEmpty()) {
             val mediaResource = result[0]
             val uri = mediaResource.uri
@@ -156,13 +159,15 @@ maxSelectable 用于设置最多允许选择几个媒体资源
 
 ## 2、mediaFilter
 
-mediaFilter 本身是一个接口类型，用于定义媒体资源的加载和过滤规则，其作用有三个：
+MediaFilter 是一个接口，用于定义媒体资源的加载和过滤规则，其作用有三个：
 
 - 声明想要展示的媒体资源类型
 - 忽略特定的媒体资源
 - 默认选中特定的媒体资源
 
-MediaFilter 有一个默认实现 DefaultMediaFilter，其包含的三个构造参数就分别对应上述三个功能
+Matisse 获取到每一个特定类型的媒体资源后，都会通过 MediaFilter 接口来判断是否需要忽略或者默认选中该媒体资源
+
+MediaFilter 接口有一个默认实现 DefaultMediaFilter，其包含的三个构造参数就分别对应上述三个功能
 
 ```kotlin
 /**
@@ -273,18 +278,34 @@ private fun initCoil(context: Context) {
 class CoilImageEngine : ImageEngine {
 
     @Composable
-    override fun Image(
-        modifier: Modifier,
-        mediaResource: MediaResource,
-        contentScale: ContentScale
-    ) {
+    override fun Thumbnail(mediaResource: MediaResource) {
         AsyncImage(
-            modifier = modifier,
+            modifier = Modifier.fillMaxSize(),
             model = mediaResource.uri,
-            contentDescription = mediaResource.name,
-            contentScale = contentScale,
-            filterQuality = FilterQuality.None
+            contentScale = ContentScale.Crop,
+            contentDescription = mediaResource.name
         )
+    }
+
+    @Composable
+    override fun Image(mediaResource: MediaResource) {
+        if (mediaResource.isVideo) {
+            AsyncImage(
+                modifier = Modifier.fillMaxWidth(),
+                model = mediaResource.uri,
+                contentScale = ContentScale.FillWidth,
+                contentDescription = mediaResource.name
+            )
+        } else {
+            AsyncImage(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(state = rememberScrollState()),
+                model = mediaResource.uri,
+                contentScale = ContentScale.FillWidth,
+                contentDescription = mediaResource.name
+            )
+        }
     }
 
 }
@@ -296,7 +317,7 @@ class CoilImageEngine : ImageEngine {
 
 ```kotlin
 dependencies {
-    def glideComposeVersion = "1.0.0-alpha.3"
+    def glideComposeVersion = "1.0.0-beta01"
     implementation "com.github.bumptech.glide:compose:$glideComposeVersion"
 }
 ```
@@ -308,17 +329,35 @@ class GlideImageEngine : ImageEngine {
 
     @OptIn(ExperimentalGlideComposeApi::class)
     @Composable
-    override fun Image(
-        modifier: Modifier,
-        mediaResource: MediaResource,
-        contentScale: ContentScale
-    ) {
+    override fun Thumbnail(mediaResource: MediaResource) {
         GlideImage(
-            modifier = modifier,
+            modifier = Modifier.fillMaxSize(),
             model = mediaResource.uri,
-            contentDescription = mediaResource.name,
-            contentScale = contentScale
+            contentScale = ContentScale.Crop,
+            contentDescription = mediaResource.name
         )
+    }
+
+    @OptIn(ExperimentalGlideComposeApi::class)
+    @Composable
+    override fun Image(mediaResource: MediaResource) {
+        if (mediaResource.isVideo) {
+            GlideImage(
+                modifier = Modifier.fillMaxWidth(),
+                model = mediaResource.uri,
+                contentScale = ContentScale.Fit,
+                contentDescription = mediaResource.name
+            )
+        } else {
+            GlideImage(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(state = rememberScrollState()),
+                model = mediaResource.uri,
+                contentScale = ContentScale.Fit,
+                contentDescription = mediaResource.name
+            )
+        }
     }
 
 }
@@ -333,7 +372,7 @@ captureStrategy 即拍照策略，用于支持两种拍照场景：
 
 CaptureStrategy 接口就决定了是否要启用拍照功能、相机的启动参数、拍摄的照片应该如何命名和存储、是否要申请权限
 
-Matisse 提供了 CaptureStrategy 的四种默认实现，对用户的感知各不相同
+Matisse 提供了 CaptureStrategy 的四种默认实现，用户的感知各不相同
 
 - NothingCaptureStrategy
 - FileProviderCaptureStrategy
@@ -346,7 +385,7 @@ Matisse 提供了 CaptureStrategy 的四种默认实现，对用户的感知各�
 
 ### FileProviderCaptureStrategy
 
-开启拍照功能，通过 FileProvider 来生成拍照所需要的 imageUri
+开启拍照功能，通过 FileProvider 来生成拍照所需要的 imageUri，并将图片存储在应用的私有文件夹内
 
 此策略不需要权限，但需要配置 FileProvider，`authorities` 视自身情况而定，通过 `authorities` 来实例化 FileProviderCaptureStrategy
 
@@ -375,7 +414,7 @@ Matisse 提供了 CaptureStrategy 的四种默认实现，对用户的感知各�
 
 ### MediaStoreCaptureStrategy
 
-开启拍照功能，通过系统的 MediaStore 来生成拍照所需要的 imageUri
+开启拍照功能，通过系统的 MediaStore 来生成拍照所需要的 imageUri，并将图片存储在系统相册中
 
 此策略在不同系统版本上有着不同的权限要求
 
@@ -395,76 +434,20 @@ SmartCaptureStrategy 的执行策略是：
 
 采用此策略后，既无需申请权限，又可以在 Android 10 开始之后的系统版本将照片存入到相册中，同时平衡了 “权限” 和 “用户体验”
 
-### 自定义拍照策略
-
-如果以上四种默认实现无法满足你的需求的话，开发者可以自己实现 CaptureStrategy 接口来自定义拍照策略。而由于 CaptureStrategy 接口实现了 Parcelable 接口，因此开发者自定义的子类也都需要实现 Parcelable
-
-```kotlin
-interface CaptureStrategy : Parcelable {
-
-    /**
-     * 是否启用拍照功能
-     */
-    fun isEnabled(): Boolean
-
-    /**
-     * 是否需要申请 WRITE_EXTERNAL_STORAGE 权限
-     */
-    fun shouldRequestWriteExternalStoragePermission(context: Context): Boolean
-
-    /**
-     * 生成图片 Uri
-     */
-    suspend fun createImageUri(context: Context): Uri?
-
-    /**
-     * 获取拍照结果
-     */
-    suspend fun loadResource(context: Context, imageUri: Uri): MediaResource?
-
-    /**
-     * 当用户取消拍照时调用
-     */
-    suspend fun onTakePictureCanceled(context: Context, imageUri: Uri)
-
-    /**
-     * 生成图片名
-     */
-    @SuppressLint("SimpleDateFormat")
-    suspend fun createImageName(context: Context): String {
-        return withContext(context = Dispatchers.Default) {
-            val date = Date()
-            val time = SimpleDateFormat("yyyyMMdd_HHmmssSSS").format(date)
-            val imageName = "IMG_" + time.format(date)
-            return@withContext "$imageName.jpg"
-        }
-    }
-
-    /**
-     * 用于为相机设置启动参数
-     * 返回值会传递给启动相机的 Intent
-     */
-    fun getCaptureExtra(): Bundle {
-        return Bundle.EMPTY
-    }
-
-}
-```
-
 ### 总结
 
 
 | 拍照策略                    | 需要的权限                                                   | 配置项                | 图片对用户是否可见                                           |
 | --------------------------- | ------------------------------------------------------------ | --------------------- | :----------------------------------------------------------- |
 | NothingCaptureStrategy      |                                                              |                       |                                                              |
-| FileProviderCaptureStrategy | 无                                                           | 需要配置 FileProvider | 否，图片存储在应用私有目录内，对用户不可见                   |
+| FileProviderCaptureStrategy | 无                                                           | 需要配置 FileProvider | 否，图片存储在应用的私有文件夹内，对用户不可见               |
 | MediaStoreCaptureStrategy   | Android 10 之前需要 WRITE_EXTERNAL_STORAGE 权限，Android 10 开始不需要权限 | 无                    | 是，图片存储在系统相册内，对用户可见                         |
 | SmartCaptureStrategy        | 无                                                           | 需要配置 FileProvider | 在 Android 10 之前的系统版本不可见，和 FileProviderCaptureStrategy 一样<br /><br />在 Android 10 开始之后的系统版本可见，和 MediaStoreCaptureStrategy 一样 |
 
 开发者根据自己的实际情况来选择拍照策略：
 
-- 如果应用本身就需要申请 `WRITE_EXTERNAL_STORAGE` 权限的话，建议选 MediaStoreCaptureStrategy，拍摄的图片会保存在系统相册中也比较符合用户的认知
-- 如果应用本身就不需要申请 `WRITE_EXTERNAL_STORAGE` 权限的话，建议选 FileProviderCaptureStrategy 或 SmartCaptureStrategy，为了相册问题而多申请一个敏感权限得不偿失
+- 如果应用本身就拥有 `WRITE_EXTERNAL_STORAGE` 权限的话，建议选 MediaStoreCaptureStrategy，拍摄的图片会保存在系统相册中也比较符合用户的认知
+- 如果应用本身就没有 `WRITE_EXTERNAL_STORAGE` 权限的话，建议选 FileProviderCaptureStrategy 或 SmartCaptureStrategy，为了相册问题而多申请一个敏感权限得不偿失
 
 此外，CaptureStrategy 接口内包含一个返回值类型为 Bundle 的 `getCaptureExtra` 方法，该返回值会被添加到用于启动系统相机的 Intent 中，可用于为相机设置启动参数，例如设置是否要开启前摄像头。相对应的，FileProviderCaptureStrategy、MediaStoreCaptureStrategy、SmartCaptureStrategy 也都包含一个 Bundle 类型的构造参数作为 `getCaptureExtra` 方法的返回值，引用方可以通过该参数来控制相机属性
 
@@ -528,7 +511,7 @@ Matisse 提供了日间和夜间两套默认主题，会自动根据应用的 De
 
 # 六、声明权限
 
-Matisse 没有主动声明任何权限，需要开发者根据实际情况在自己的项目中进行声明
+Matisse 没有主动声明任何权限，开发者需要根据实际情况在自己的项目中进行按需声明
 
 ## 必需权限
 
