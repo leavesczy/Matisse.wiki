@@ -38,14 +38,14 @@ dependencies {
 
 # 三、基本使用
 
-Matisse 一共包含两个 ActivityResultContract，分别有不同的作用
+Matisse 包含两种使用场景，可以组合使用或者是单独使用，这两种场景就分别对应两个 ActivityResultContract
 
-- MatisseContract。展示系统相册内的图片和视频
-- MatisseCaptureContract。直接启动系统相机拍摄照片
+- MatisseContract。直接展示系统相册内的图片和视频，支持同时启用拍照功能
+- MatisseCaptureContract。直接启动系统相机，拍摄照片
 
 ## 1、MatisseContract
 
-通过 Matisse 类来传递启动参数，在回调函数里获取用户选择的图片或视频，返回值类型为 `List<MediaResource>?`。如果设置了允许拍摄照片的话，返回的也可能是用户刚拍摄的照片
+MatisseContract 通过 Matisse 类来传递启动参数，在回调函数里获取用户选择的图片或视频，返回值类型为 `List<MediaResource>?`。如果启用了拍照功能的话，返回的也可能是用户刚拍摄的照片
 
 Jetpack Compose：
 
@@ -63,7 +63,7 @@ val mediaPickerLauncher =
 
 val matisse = Matisse(
     maxSelectable = 1,
-    mediaFilter = DefaultMediaFilter(supportedMimeTypes = MimeType.ofImage(hasGif = true)),
+    mediaFilter = DefaultMediaFilter(supportedMimeTypes = MimeType.ofImage()),
     imageEngine = CoilImageEngine(),
     captureStrategy = NothingCaptureStrategy
 )
@@ -86,7 +86,7 @@ private val mediaPickerLauncher =
 
 val matisse = Matisse(
     maxSelectable = 1,
-    mediaFilter = DefaultMediaFilter(supportedMimeTypes = MimeType.ofImage(hasGif = true)),
+    mediaFilter = DefaultMediaFilter(supportedMimeTypes = MimeType.ofImage()),
     imageEngine = CoilImageEngine(),
     captureStrategy = NothingCaptureStrategy
 )
@@ -95,7 +95,7 @@ mediaPickerLauncher.launch(matisse)
 
 ## 2、MatisseCaptureContract
 
-通过 MatisseCapture 类来传递启动参数，在回调函数里获取用户拍摄的照片，返回值类型为 `MediaResource?`。Matisse 会通过启动一个透明 Activity 来完成 “权限申请” 和 “拍照” 等操作
+MatisseCaptureContract 通过 MatisseCapture 类来传递启动参数，在回调函数里获取用户拍摄的照片，返回值类型为 `MediaResource?`。Matisse 会通过启动一个透明 Activity 来完成 “申请权限” 和 “拍照” 等操作
 
 Jetpack Compose：
 
@@ -155,19 +155,19 @@ data class MatisseCapture(val captureStrategy: CaptureStrategy)
 
 ## 1、maxSelectable
 
-maxSelectable 用于设置最多允许选择几个媒体资源
+maxSelectable 用于设置用户最多能选择几个媒体资源
 
 ## 2、mediaFilter
 
-MediaFilter 是一个接口，用于定义媒体资源的加载和过滤规则，其作用有三个：
+MediaFilter 用于定义媒体资源的加载和过滤规则，其作用有三个：
 
 - 声明想要展示的媒体资源类型
 - 忽略特定的媒体资源
 - 默认选中特定的媒体资源
 
-Matisse 获取到每一个特定类型的媒体资源后，都会通过 MediaFilter 接口来判断是否需要忽略或者默认选中该媒体资源
+每当 Matisse 获取到一个特定类型的媒体资源后，都会通过 MediaFilter 接口来判断是否需要忽略或者默认选中该媒体资源
 
-MediaFilter 接口有一个默认实现 DefaultMediaFilter，其包含的三个构造参数就分别对应上述三个功能
+MediaFilter 本身是一个接口，有一个默认实现 DefaultMediaFilter，其包含的三个构造参数就分别对应上述三个功能
 
 ```kotlin
 /**
@@ -201,7 +201,7 @@ val mimeTypes = setOf(element = MimeType.MP4)
 
 ## 3、imageEngine
 
-考虑到引用方大概率已经集成了某个图片加载框架，因此 Matisse 通过 ImageEngine 接口将图片的加载逻辑交由引用方来实现，避免重复集成多个图片加载框架
+考虑到引用方大概率已经集成了某个图片加载框架，因此 Matisse 通过 ImageEngine 接口将图片的显示逻辑交由引用方来实现，避免重复集成多个图片加载框架
 
 ```kotlin
 interface ImageEngine : Parcelable {
@@ -363,14 +363,16 @@ class GlideImageEngine : ImageEngine {
 }
 ```
 
+> 引用方可以根据实际情况来决定如何实现 ImageEngine，不必拘泥于以上实现。另外，假如希望在预览图片时为用户提供图片缩放的功能，引用方可以去集成任意适用于 Jetpack Compose 的图片缩放库，然后在 ImageEngine 中声明使用即可，Matisse 的项目中就提供了相关的示例代码，开发者可以参照实现方式
+
 ## 4、captureStrategy
 
 captureStrategy 即拍照策略，用于支持两种拍照场景：
 
 - 直接启动相机让用户进行拍照
-- 在图片列表页面展示一个拍照入口，在用户点击后进行拍照
+- 在资源列表页面展示一个拍照入口，在用户点击后进行拍照
 
-CaptureStrategy 接口就决定了是否要启用拍照功能、相机的启动参数、拍摄的照片应该如何命名和存储、是否要申请权限
+CaptureStrategy 决定了是否要启用拍照功能、相机的启动参数、拍摄的照片应该如何命名和存储、是否要申请权限
 
 Matisse 提供了 CaptureStrategy 的四种默认实现，用户的感知各不相同
 
@@ -381,11 +383,11 @@ Matisse 提供了 CaptureStrategy 的四种默认实现，用户的感知各不�
 
 ### NothingCaptureStrategy
 
-默认值，也即不开启拍照功能，选择此策略后在图片列表页面不会显示拍照入口
+默认值，也即不开启拍照功能，选择此策略后不会显示拍照入口
 
 ### FileProviderCaptureStrategy
 
-开启拍照功能，通过 FileProvider 来生成拍照所需要的 imageUri，并将图片存储在应用的私有文件夹内
+开启拍照功能，通过 FileProvider 来生成拍照所需要的 imageUri，并将图片存储在应用的私有目录内
 
 此策略不需要权限，但需要配置 FileProvider，`authorities` 视自身情况而定，通过 `authorities` 来实例化 FileProviderCaptureStrategy
 
@@ -421,18 +423,18 @@ Matisse 提供了 CaptureStrategy 的四种默认实现，用户的感知各不�
 - 在 Android 10 之前，需要获取到 `WRITE_EXTERNAL_STORAGE` 权限后才可以向相册写入文件
 - 从 Android 10 开始，通过 MediaStore 向相册写入文件无需任何权限
 
-所以，采用此策略后，如果你的项目的 minSdkVersion 小于 29，则需要声明 `WRITE_EXTERNAL_STORAGE` 权限，否则不需要声明
+所以，采用此策略后，如果你的项目的 minSdkVersion 小于 29 则需要声明 `WRITE_EXTERNAL_STORAGE` 权限，否则不需要声明
 
 ### SmartCaptureStrategy
 
-开启拍照功能，此策略同时包含了 FileProviderCaptureStrategy 和 MediaStoreCaptureStrategy，因此外部也需要像 FileProviderCaptureStrategy 一样配置 FileProvider，通过 `authorities` 来实例化 SmartCaptureStrategy
+开启拍照功能，此策略同时包含了 FileProviderCaptureStrategy 和 MediaStoreCaptureStrategy 两种策略，因此外部也需要像 FileProviderCaptureStrategy 一样配置 FileProvider，通过 `authorities` 来实例化 SmartCaptureStrategy
 
 SmartCaptureStrategy 的执行策略是：
 
 * 当系统版本小于 Android 10 时，执行 FileProviderCaptureStrategy 策略
 * 当系统版本大于等于 Android 10 时，执行 MediaStoreCaptureStrategy 策略
 
-采用此策略后，既无需申请权限，又可以在 Android 10 开始之后的系统版本将照片存入到相册中，同时平衡了 “权限” 和 “用户体验”
+采用此策略后，既无需申请权限，又可以在 Android 10 开始之后的系统版本将照片存入到相册中，同时平衡了 “隐私安全” 和 “用户体验” 两者
 
 ### 总结
 
@@ -440,7 +442,7 @@ SmartCaptureStrategy 的执行策略是：
 | 拍照策略                    | 需要的权限                                                   | 配置项                | 图片对用户是否可见                                           |
 | --------------------------- | ------------------------------------------------------------ | --------------------- | :----------------------------------------------------------- |
 | NothingCaptureStrategy      |                                                              |                       |                                                              |
-| FileProviderCaptureStrategy | 无                                                           | 需要配置 FileProvider | 否，图片存储在应用的私有文件夹内，对用户不可见               |
+| FileProviderCaptureStrategy | 无                                                           | 需要配置 FileProvider | 否，图片存储在应用的私有目录内，对用户不可见                 |
 | MediaStoreCaptureStrategy   | Android 10 之前需要 WRITE_EXTERNAL_STORAGE 权限，Android 10 开始不需要权限 | 无                    | 是，图片存储在系统相册内，对用户可见                         |
 | SmartCaptureStrategy        | 无                                                           | 需要配置 FileProvider | 在 Android 10 之前的系统版本不可见，和 FileProviderCaptureStrategy 一样<br /><br />在 Android 10 开始之后的系统版本可见，和 MediaStoreCaptureStrategy 一样 |
 
@@ -449,13 +451,13 @@ SmartCaptureStrategy 的执行策略是：
 - 如果应用本身就拥有 `WRITE_EXTERNAL_STORAGE` 权限的话，建议选 MediaStoreCaptureStrategy，拍摄的图片会保存在系统相册中也比较符合用户的认知
 - 如果应用本身就没有 `WRITE_EXTERNAL_STORAGE` 权限的话，建议选 FileProviderCaptureStrategy 或 SmartCaptureStrategy，为了相册问题而多申请一个敏感权限得不偿失
 
-此外，CaptureStrategy 接口内包含一个返回值类型为 Bundle 的 `getCaptureExtra` 方法，该返回值会被添加到用于启动系统相机的 Intent 中，可用于为相机设置启动参数，例如设置是否要开启前摄像头。相对应的，FileProviderCaptureStrategy、MediaStoreCaptureStrategy、SmartCaptureStrategy 也都包含一个 Bundle 类型的构造参数作为 `getCaptureExtra` 方法的返回值，引用方可以通过该参数来控制相机属性
+> CaptureStrategy 本身是一个接口类型，假如以上四种拍照策略均无法满足你的需求的话，开发者可以自己来实现 CaptureStrategy。此外，CaptureStrategy 接口内包含一个返回值类型为 Bundle 的 `getCaptureExtra` 方法，该返回值会被添加到用于启动系统相机的 Intent 中，可用于为相机设置启动参数（例如，开启前置摄像头）。相对应的，FileProviderCaptureStrategy、MediaStoreCaptureStrategy、SmartCaptureStrategy 也都包含一个 Bundle 类型的构造参数作为 `getCaptureExtra` 方法的返回值，引用方可以通过该参数来控制相机属性
 
 # 五、自定义主题和文本
 
-Matisse 提供了日间和夜间两套默认主题，会自动根据应用的 DefaultNightMode 进行匹配
+Matisse 提供了日间和夜间两套默认主题，也支持引用方进一步自定义主题
 
-引用方可以精细自定义主题，通过在自己项目的 `values` 和 `values-night` 文件夹中按需声明以下属性值，以此来自定义 Matisse 的 图片列数、系统状态栏和导航栏的背景色和图标颜色、背景色、文本颜色、图标颜色 等属性
+通过在项目的 `values` 和 `values-night` 文件夹中按需声明以下属性值，以此来自定义 **图片列数、系统状态栏和导航栏的背景色和图标颜色、页面背景色、文本颜色、图标颜色** 等多个属性
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
