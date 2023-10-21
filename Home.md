@@ -45,7 +45,7 @@ Matisse 包含两种使用场景，可以组合使用或者是单独使用，这
 
 ## 1、MatisseContract
 
-MatisseContract 通过 Matisse 类来传递启动参数，在回调函数里获取用户选择的图片或视频，返回值类型为 `List<MediaResource>?`。如果启用了拍照功能的话，返回的也可能是用户刚拍摄的照片
+MatisseContract 的启动参数是 Matisse 类，在回调函数里获取用户选择的图片或视频，返回值类型为 `List<MediaResource>?`。如果启用了拍照功能，返回的也可能是用户刚拍摄的照片
 
 Jetpack Compose：
 
@@ -95,7 +95,7 @@ mediaPickerLauncher.launch(matisse)
 
 ## 2、MatisseCaptureContract
 
-MatisseCaptureContract 通过 MatisseCapture 类来传递启动参数，在回调函数里获取用户拍摄的照片，返回值类型为 `MediaResource?`。Matisse 会通过启动一个透明 Activity 来完成 “申请权限” 和 “拍照” 等操作
+MatisseCaptureContract 的启动参数是 MatisseCapture 类，在回调函数里获取用户拍摄的照片，返回值类型为 `MediaResource?`。Matisse 通过启动一个透明 Activity 来完成 “申请权限” 和 “拍照” 等操作
 
 Jetpack Compose：
 
@@ -363,7 +363,9 @@ class GlideImageEngine : ImageEngine {
 }
 ```
 
-> 引用方可以根据实际情况来决定如何实现 ImageEngine，不必拘泥于以上实现。另外，假如希望在预览图片时为用户提供图片缩放的功能，引用方可以去集成任意适用于 Jetpack Compose 的图片缩放库，然后在 ImageEngine 中声明使用即可，Matisse 的项目中就提供了相关的示例代码，开发者可以参照实现方式
+> 需要注意，由于 ImageEngine 接口继承于 Parcelable 接口，所以 ImageEngine 的任意子类均需要实现 Parcelable，建议开发者通过引入 Kotlin 的 Parcelize 插件来实现自动序列化
+>
+> 另外，假如希望在预览图片时为用户提供图片缩放的功能，引用方可以去集成任意适用于 Jetpack Compose 的图片缩放库。Matisse 的项目中就提供了相关的示例代码，开发者可以参照实现方式
 
 ## 4、captureStrategy
 
@@ -451,7 +453,7 @@ SmartCaptureStrategy 的执行策略是：
 - 如果应用本身就拥有 `WRITE_EXTERNAL_STORAGE` 权限的话，建议选 MediaStoreCaptureStrategy，拍摄的图片会保存在系统相册中也比较符合用户的认知
 - 如果应用本身就没有 `WRITE_EXTERNAL_STORAGE` 权限的话，建议选 FileProviderCaptureStrategy 或 SmartCaptureStrategy，为了相册问题而多申请一个敏感权限得不偿失
 
-> CaptureStrategy 本身是一个接口类型，假如以上四种拍照策略均无法满足你的需求的话，开发者可以自己来实现 CaptureStrategy。此外，CaptureStrategy 接口内包含一个返回值类型为 Bundle 的 `getCaptureExtra` 方法，该返回值会被添加到用于启动系统相机的 Intent 中，可用于为相机设置启动参数（例如，开启前置摄像头）。相对应的，FileProviderCaptureStrategy、MediaStoreCaptureStrategy、SmartCaptureStrategy 也都包含一个 Bundle 类型的构造参数作为 `getCaptureExtra` 方法的返回值，引用方可以通过该参数来控制相机属性
+> CaptureStrategy 本身是一个接口，假如以上四种拍照策略均无法满足你的需求的话，开发者可以自己来实现 CaptureStrategy。此外，CaptureStrategy 接口内包含一个返回值类型为 Bundle 的 `getCaptureExtra` 方法，该返回值会被添加到用于启动系统相机的 Intent 中，可用于为相机设置启动参数（例如，开启前置摄像头）。相对应的，FileProviderCaptureStrategy、MediaStoreCaptureStrategy、SmartCaptureStrategy 也都包含一个 Bundle 类型的构造参数作为 `getCaptureExtra` 方法的返回值，引用方可以通过该参数来控制相机属性
 
 # 五、自定义主题和文本
 
