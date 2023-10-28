@@ -17,9 +17,27 @@
 
 # 二、导入依赖
 
-[![](https://jitpack.io/v/leavesCZY/Matisse.svg)](https://jitpack.io/#leavesCZY/Matisse)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.leavesczy/matisse.svg)](https://central.sonatype.com/artifact/io.github.leavesczy/matisse)
+
+从 v1.1.2 版本开始，Matisse 的发布地址从 jitpack 迁移到了 mavenCentral，因此依赖库地址和依赖名均有所变化
 
 ```kotlin
+# v1.1.2 版本开始
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+dependencies {
+    implementation("io.github.leavesczy:matisse:latestVersion")
+}
+
+
+
+# v1.1.2 版本之前
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
