@@ -19,10 +19,7 @@
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.leavesczy/matisse.svg)](https://central.sonatype.com/artifact/io.github.leavesczy/matisse)
 
-从 v1.1.2 版本开始，Matisse 的发布地址从 jitpack 迁移到了 mavenCentral，因此依赖库地址和依赖名均有所变化
-
 ```kotlin
-# v1.1.2 版本开始
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -34,29 +31,11 @@ dependencyResolutionManagement {
 dependencies {
     implementation("io.github.leavesczy:matisse:latestVersion")
 }
-
-
-
-# v1.1.2 版本之前
-dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories {
-        google()
-        mavenCentral()
-        maven {
-            setUrl("https://jitpack.io")
-        }
-    }
-}
-
-dependencies {
-    implementation("com.github.leavesCZY:Matisse:latestVersion")
-}
 ```
 
 # 三、基本使用
 
-Matisse 包含两种使用场景，可以组合使用或者是单独使用，这两种场景就分别对应两个 ActivityResultContract
+Matisse 包含两种使用场景，可以组合使用或者是单独使用，这两种场景分别对应两个 ActivityResultContract
 
 - MatisseContract。直接展示系统相册内的图片和视频，支持同时启用拍照功能
 - MatisseCaptureContract。直接启动系统相机，拍摄照片
@@ -83,7 +62,8 @@ val matisse = Matisse(
     maxSelectable = 1,
     mediaFilter = DefaultMediaFilter(supportedMimeTypes = MimeType.ofImage()),
     imageEngine = CoilImageEngine(),
-    captureStrategy = NothingCaptureStrategy
+    singleMediaType = false,
+    captureStrategy = null
 )
 mediaPickerLauncher.launch(matisse)
 ```
@@ -106,7 +86,8 @@ val matisse = Matisse(
     maxSelectable = 1,
     mediaFilter = DefaultMediaFilter(supportedMimeTypes = MimeType.ofImage()),
     imageEngine = CoilImageEngine(),
-    captureStrategy = NothingCaptureStrategy
+    singleMediaType = false,
+    captureStrategy = null
 )
 mediaPickerLauncher.launch(matisse)
 ```
@@ -119,7 +100,7 @@ Jetpack Compose：
 
 ```kotlin
 val takePictureLauncher =
-    rememberLauncherForActivityResult(contract = MatisseCaptureContract()) { result: MediaResource? ->
+    rememberLauncherForActivityResult(contract = MatisseCaptureContract()) { result ->
         if (result != null) {
             val uri = result.uri
             val path = result.path
@@ -149,20 +130,20 @@ takePictureLauncher.launch(MatisseCapture(captureStrategy = MediaStoreCaptureStr
 
 # 四、请求参数
 
-Matisse 和 MatisseCapture 一共包含四类请求参数
-
 ```kotlin
 /**
  * @param maxSelectable 最多允许选择几个媒体资源
  * @param mediaFilter 用于定义媒体资源的加载和过滤规则
  * @param imageEngine 用于实现加载图片的逻辑
+ * @param singleMediaType 用于设置是否允许用户同时选择图片和视频。为 true 则用户只能选择一种媒体类型，为 false 则允许同时选择图片和视频
  * @param captureStrategy 拍照策略。默认不开启拍照功能
  */
 data class Matisse(
     val maxSelectable: Int,
     val mediaFilter: MediaFilter,
     val imageEngine: ImageEngine,
-    val captureStrategy: CaptureStrategy = NothingCaptureStrategy
+    val singleMediaType: Boolean = false,
+    val captureStrategy: CaptureStrategy? = null
 )
 
 /**
@@ -179,7 +160,7 @@ maxSelectable 用于设置用户最多能选择几个媒体资源
 
 MediaFilter 用于定义媒体资源的加载和过滤规则，其作用有三个：
 
-- 声明想要展示的媒体资源类型
+- 设定想要展示的媒体资源类型
 - 忽略特定的媒体资源
 - 默认选中特定的媒体资源
 
@@ -214,8 +195,6 @@ val mimeTypes = setOf(element = MimeType.GIF)
 //仅 MP4
 val mimeTypes = setOf(element = MimeType.MP4)
 ```
-
-需要注意，通过 MediaFilter 默认选中的媒体资源数量不能超出 maxSelectable 的限制，否则将抛出异常
 
 ## 3、imageEngine
 
@@ -252,7 +231,7 @@ android {
 }
 ```
 
-目前，支持 Jetpack Compose 且比较主流的图片加载框架有两个：Coil 和 Glide。这里分别提供相应的示例代码，引用方按照实际情况进行选择，在自己的项目中进行实现
+目前，支持 Jetpack Compose 且比较主流的图片加载框架有两个：Coil 和 Glide。这里分别提供相应的示例代码，引用方按照自己的实际情况进行选择即可
 
 ### CoilImageEngine
 
@@ -260,7 +239,7 @@ android {
 
 ```kotlin
 dependencies {
-    def coilVersion = "2.4.0"
+    def coilVersion = "2.5.0"
     //必选
     implementation "io.coil-kt:coil-compose:$coilVersion"
     //可选，需要展示 Gif 则引入
@@ -381,33 +360,36 @@ class GlideImageEngine : ImageEngine {
 }
 ```
 
-> 需要注意，由于 ImageEngine 接口继承于 Parcelable 接口，所以 ImageEngine 的任意子类均需要实现 Parcelable，建议开发者通过引入 Kotlin 的 Parcelize 插件来实现自动序列化
+> 需要注意，由于 ImageEngine 接口继承于 Parcelable 接口，所以 ImageEngine 的任意子类也均需要实现 Parcelable。建议开发者通过引入 Kotlin 的 Parcelize 插件来实现自动序列化
 >
-> 另外，假如希望在预览图片时为用户提供图片缩放的功能，引用方可以去集成任意适用于 Jetpack Compose 的图片缩放库。Matisse 的项目中就提供了相关的示例代码，开发者可以参照实现方式
+> 另外，假如引用方希望同时集成图片缩放功能的话，可以去集成任意适用于 Jetpack Compose 的图片缩放库。Matisse 的主项目中就提供了相关的示例代码，开发者可以参照实现方式
 
-## 4、captureStrategy
+
+## 4、singleMediaType
+
+singleMediaType 用于当 MimeType 同时包含图片和视频两种类型时，是否允许用户同时选择图片和视频
+
+- 为 true 时，用户只能选择一种媒体类型。当用户已选择图片类型时无法再选中视频类型，反之亦然
+- 为 false 时，允许用户同时选择图片和视频两种类型
+
+## 5、captureStrategy
 
 captureStrategy 即拍照策略，用于支持两种拍照场景：
 
 - 直接启动相机让用户进行拍照
 - 在资源列表页面展示一个拍照入口，在用户点击后进行拍照
 
-CaptureStrategy 决定了是否要启用拍照功能、相机的启动参数、拍摄的照片应该如何命名和存储、是否要申请权限
+CaptureStrategy 决定了相机的启动参数、照片的命名和存储规则、权限的申请规则
 
-Matisse 提供了 CaptureStrategy 的四种默认实现，用户的感知各不相同
+Matisse 提供了 CaptureStrategy 的三种默认实现，用户的感知各不相同
 
-- NothingCaptureStrategy
 - FileProviderCaptureStrategy
 - MediaStoreCaptureStrategy
 - SmartCaptureStrategy
 
-### NothingCaptureStrategy
-
-默认值，也即不开启拍照功能，选择此策略后不会显示拍照入口
-
 ### FileProviderCaptureStrategy
 
-开启拍照功能，通过 FileProvider 来生成拍照所需要的 imageUri，并将图片存储在应用的私有目录内
+开启拍照功能，通过 FileProvider 来生成拍照所需要的 imageUri，并将图片保存到应用的私有目录内
 
 此策略不需要权限，但需要配置 FileProvider，`authorities` 视自身情况而定，通过 `authorities` 来实例化 FileProviderCaptureStrategy
 
@@ -419,11 +401,11 @@ Matisse 提供了 CaptureStrategy 的四种默认实现，用户的感知各不�
     android:grantUriPermissions="true">
     <meta-data
         android:name="android.support.FILE_PROVIDER_PATHS"
-        android:resource="@xml/file_paths" />
+        android:resource="@xml/file_provider_paths" />
 </provider>
 ```
 
-`file_paths.xml` 中需要配置 `external-files-path` 路径的 Pictures 文件夹，name 可以随意命名
+`file_provider_paths.xml` 中需要配置 `external-files-path` 路径的 Pictures 文件夹，name 可以随意命名
 
 ```kotlin
 <?xml version="1.0" encoding="utf-8"?>
@@ -436,12 +418,12 @@ Matisse 提供了 CaptureStrategy 的四种默认实现，用户的感知各不�
 
 ### MediaStoreCaptureStrategy
 
-开启拍照功能，通过系统的 MediaStore 来生成拍照所需要的 imageUri，并将图片存储在系统相册中
+开启拍照功能，通过系统的 MediaStore 来生成拍照所需要的 imageUri，并将图片保存到系统相册中
 
 此策略在不同系统版本上有着不同的权限要求
 
-- 在 Android 10 之前，需要获取到 `WRITE_EXTERNAL_STORAGE` 权限后才可以向相册写入文件
-- 从 Android 10 开始，通过 MediaStore 向相册写入文件无需任何权限
+- 在 Android 10 之前，需要获取到 `WRITE_EXTERNAL_STORAGE` 权限后才可以向系统相册插入图片
+- 从 Android 10 开始，通过 MediaStore 向系统相册插入图片无需任何权限
 
 所以，采用此策略后，如果你的项目的 minSdkVersion 小于 29 则需要声明 `WRITE_EXTERNAL_STORAGE` 权限，否则不需要声明
 
@@ -451,27 +433,29 @@ Matisse 提供了 CaptureStrategy 的四种默认实现，用户的感知各不�
 
 SmartCaptureStrategy 的执行策略是：
 
-* 当系统版本小于 Android 10 时，执行 FileProviderCaptureStrategy 策略
-* 当系统版本大于等于 Android 10 时，执行 MediaStoreCaptureStrategy 策略
+- 当系统版本小于 Android 10 时，执行 FileProviderCaptureStrategy 策略
+- 当系统版本大于等于 Android 10 时，执行 MediaStoreCaptureStrategy 策略
 
-采用此策略后，既无需申请权限，又可以在 Android 10 开始之后的系统版本将照片存入到相册中，同时平衡了 “隐私安全” 和 “用户体验” 两者
+采用此策略后，既无需申请权限，又可以在 Android 10 开始之后的系统版本将照片存入到系统相册中，同时平衡了 “隐私安全” 和 “用户体验” 两者
 
 ### 总结
 
-
 | 拍照策略                    | 需要的权限                                                   | 配置项                | 图片对用户是否可见                                           |
-| --------------------------- | ------------------------------------------------------------ | --------------------- | :----------------------------------------------------------- |
-| NothingCaptureStrategy      |                                                              |                       |                                                              |
-| FileProviderCaptureStrategy | 无                                                           | 需要配置 FileProvider | 否，图片存储在应用的私有目录内，对用户不可见                 |
-| MediaStoreCaptureStrategy   | Android 10 之前需要 WRITE_EXTERNAL_STORAGE 权限，Android 10 开始不需要权限 | 无                    | 是，图片存储在系统相册内，对用户可见                         |
-| SmartCaptureStrategy        | 无                                                           | 需要配置 FileProvider | 在 Android 10 之前的系统版本不可见，和 FileProviderCaptureStrategy 一样<br /><br />在 Android 10 开始之后的系统版本可见，和 MediaStoreCaptureStrategy 一样 |
+| --------------------------- | ------------------------------------------------------------ | --------------------- | ------------------------------------------------------------ |
+| FileProviderCaptureStrategy | 无                                                           | 需要配置 FileProvider | 否，图片保存在应用的私有目录内，对用户不可见                 |
+| MediaStoreCaptureStrategy   | Android 10 之前需要 WRITE_EXTERNAL_STORAGE 权限，Android 10 开始不需要权限 | 无                    | 是，图片保存在系统相册内，对用户可见                         |
+| SmartCaptureStrategy        | 无                                                           | 需要配置 FileProvider | 在 Android 10 之前的系统版本不可见，和 FileProviderCaptureStrategy 一样 |
+
 
 开发者根据自己的实际情况来选择拍照策略：
 
-- 如果应用本身就拥有 `WRITE_EXTERNAL_STORAGE` 权限的话，建议选 MediaStoreCaptureStrategy，拍摄的图片会保存在系统相册中也比较符合用户的认知
+- 如果应用本身就拥有 `WRITE_EXTERNAL_STORAGE` 权限的话，建议选 MediaStoreCaptureStrategy，拍摄的图片保存到系统相册中也比较符合用户的认知
 - 如果应用本身就没有 `WRITE_EXTERNAL_STORAGE` 权限的话，建议选 FileProviderCaptureStrategy 或 SmartCaptureStrategy，为了相册问题而多申请一个敏感权限得不偿失
 
-> CaptureStrategy 本身是一个接口，假如以上四种拍照策略均无法满足你的需求的话，开发者可以自己来实现 CaptureStrategy。此外，CaptureStrategy 接口内包含一个返回值类型为 Bundle 的 `getCaptureExtra` 方法，该返回值会被添加到用于启动系统相机的 Intent 中，可用于为相机设置启动参数（例如，开启前置摄像头）。相对应的，FileProviderCaptureStrategy、MediaStoreCaptureStrategy、SmartCaptureStrategy 也都包含一个 Bundle 类型的构造参数作为 `getCaptureExtra` 方法的返回值，引用方可以通过该参数来控制相机属性
+> CaptureStrategy 本身是一个接口，假如以上三种拍照策略均无法满足你的需求的话，开发者可以自己来实现 CaptureStrategy 接口
+>
+> 此外，CaptureStrategy 接口内包含一个返回值类型为 Bundle 的默认方法 `getCaptureExtra` ，该返回值会被添加到用于启动系统相机的 Intent 中，可用于为相机设置启动参数（例如，开启前置摄像头）。相对应的，FileProviderCaptureStrategy、MediaStoreCaptureStrategy、SmartCaptureStrategy 也都包含一个 Bundle 类型的构造参数作为 `getCaptureExtra` 方法的返回值，引用方可以通过该参数来控制相机属性
+
 
 # 五、自定义主题和文本
 
@@ -523,6 +507,7 @@ Matisse 提供了日间和夜间两套默认主题，也支持引用方进一步
     <string name="matisse_write_external_storage_permission_denied">请授予存储写入权限后重试</string>
     <string name="matisse_camera_permission_denied">请授予拍照权限后重试</string>
     <string name="matisse_limit_the_number_of_pictures">最多只能选择%d张图片</string>
+    <string name="matisse_cannot_select_both_picture_and_video_at_the_same_time">不能同时选择图片和视频</string>
     <string name="matisse_no_apps_support_video_preview">没有可用于预览视频的应用</string>
     <string name="matisse_no_apps_support_take_picture">没有可用于拍照的应用</string>
     <string name="matisse_preview">预览</string>
@@ -547,7 +532,7 @@ Matisse 没有主动声明任何权限，开发者需要根据实际情况在自
 <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
 ```
 
-### targetSdkVersion 大于等于  33
+### targetSdkVersion 大于等于  33
 
 如果应用的 targetSdkVersion 大于等于 33
 
@@ -574,7 +559,7 @@ Matisse 没有主动声明任何权限，开发者需要根据实际情况在自
 - NothingCaptureStrategy。无需申请此权限
 - SmartCaptureStrategy。无需申请此权限
 - FileProviderCaptureStrategy。无需申请此权限
-- MediaStoreCaptureStrategy
+- MediaStoreCaptureStrategy 
   - 如果应用的 `minSdkVersion` 大于等于 29。无需申请此权限
   - 如果应用的 `minSdkVersion` 小于 29。由于在 Android 10 之前向系统相册写入图片需要存储写入权限，所以需要声明 `WRITE_EXTERNAL_STORAGE` 权限。此外，在这种情况下，Android 10 开始之后的系统版本不再需要此权限，因此可以将权限的 `maxSdkVersion` 设为 28
 
