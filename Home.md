@@ -4,9 +4,10 @@
 
 - 适配到 Android 14
 - 解决了多个系统兼容性问题
-- 按需索取权限，自由声明权限类型
+- 按需索取权限，遵循最佳用户实践
 - 完全用 Kotlin & Jetpack Compose 实现
 - 支持多种拍照策略，可以自由定义拍照逻辑
+- 支持自定义图片加载框架，可以自由定义加载逻辑
 - 支持同时选择图片和视频，或者单独选择两者之一
 - 支持精细自定义主题，提供了日夜间两套默认主题
 
@@ -60,10 +61,8 @@ val mediaPickerLauncher =
 
 val matisse = Matisse(
     maxSelectable = 1,
-    mediaFilter = DefaultMediaFilter(supportedMimeTypes = MimeType.ofImage()),
-    imageEngine = CoilImageEngine(),
-    singleMediaType = false,
-    captureStrategy = null
+    imageEngine = GlideImageEngine(),
+    mediaType = MediaType.ImageOnly
 )
 mediaPickerLauncher.launch(matisse)
 ```
@@ -84,10 +83,8 @@ private val mediaPickerLauncher =
 
 val matisse = Matisse(
     maxSelectable = 1,
-    mediaFilter = DefaultMediaFilter(supportedMimeTypes = MimeType.ofImage()),
-    imageEngine = CoilImageEngine(),
-    singleMediaType = false,
-    captureStrategy = null
+    imageEngine = GlideImageEngine(),
+    mediaType = MediaType.ImageOnly
 )
 mediaPickerLauncher.launch(matisse)
 ```
@@ -132,17 +129,21 @@ takePictureLauncher.launch(MatisseCapture(captureStrategy = MediaStoreCaptureStr
 
 ```kotlin
 /**
- * @param maxSelectable 最多允许选择几个媒体资源
- * @param mediaFilter 用于定义媒体资源的加载和过滤规则
- * @param imageEngine 用于实现加载图片的逻辑
- * @param singleMediaType 用于设置是否允许用户同时选择图片和视频。为 true 则用户只能选择一种媒体类型，为 false 则允许同时选择图片和视频
+ * @param maxSelectable 用于设置最多能选择几个媒体资源
+ * @param imageEngine 用于自定义图片加载框架
+ * @param mediaType 用于设置要加载的媒体资源类型。默认仅图片
+ * @param singleMediaType 用于设置是否允许同时选择图片和视频。默认允许
+ * @param mediaFilter 用于设置媒体资源的筛选规则。默认不进行筛选
  * @param captureStrategy 拍照策略。默认不开启拍照功能
  */
+@Stable
+@Parcelize
 data class Matisse(
     val maxSelectable: Int,
-    val mediaFilter: MediaFilter,
     val imageEngine: ImageEngine,
+    val mediaType: MediaType = MediaType.ImageOnly,
     val singleMediaType: Boolean = false,
+    val mediaFilter: MediaFilter? = null,
     val captureStrategy: CaptureStrategy? = null
 )
 
@@ -154,51 +155,29 @@ data class MatisseCapture(val captureStrategy: CaptureStrategy)
 
 ## 1、maxSelectable
 
-maxSelectable 用于设置用户最多能选择几个媒体资源
+maxSelectable 用于设置最多能选择几个媒体资源
 
-## 2、mediaFilter
+## 2、mediaType
 
-MediaFilter 用于定义媒体资源的加载和过滤规则，其作用有三个：
-
-- 设定想要展示的媒体资源类型
-- 忽略特定的媒体资源
-- 默认选中特定的媒体资源
-
-每当 Matisse 获取到一个特定类型的媒体资源后，都会通过 MediaFilter 接口来判断是否需要忽略或者默认选中该媒体资源
-
-MediaFilter 本身是一个接口，有一个默认实现 DefaultMediaFilter，其包含的三个构造参数就分别对应上述三个功能
+mediaType 用于设置要加载的媒体资源类型，包含以下四种类型供开发者选择
 
 ```kotlin
-/**
- * @param supportedMimeTypes 要展示的媒体资源类型
- * @param ignoredResourceUri 包含在内的 Uri 将会被忽略，不会展示给用户
- * @param selectedResourceUri 包含在内的 Uri 将会被默认选中
- */
-class DefaultMediaFilter(
-    private val supportedMimeTypes: Set<MimeType>,
-    private val ignoredResourceUri: Set<Uri> = emptySet(),
-    private val selectedResourceUri: Set<Uri> = emptySet()
-) : MediaFilter
-```
-
-当中，MimeType 就用于定义媒体类型，可以通过其内部的 `ofAll`、`ofImage`、`ofVideo` 三个方法进行快速筛选
-
-```kotlin
-//图片加视频
-val mimeTypes = MimeType.ofAll(hasGif = true)
 //仅图片
-val mimeTypes = MimeType.ofImage(hasGif = true)
+val imageOnly = MediaType.ImageOnly
+
 //仅视频
-val mimeTypes = MimeType.ofVideo()
-//仅 Gif
-val mimeTypes = setOf(element = MimeType.GIF)
-//仅 MP4
-val mimeTypes = setOf(element = MimeType.MP4)
+val videoOnly = MediaType.VideoOnly
+
+//图片 + 视频
+val imageAndVideo = MediaType.ImageAndVideo
+
+//jpg + mp4
+val mimeTypes = MediaType.MultipleMimeType(mimeTypes = setOf("image/jpeg", "video/mp4"))
 ```
 
 ## 3、imageEngine
 
-考虑到引用方大概率已经集成了某个图片加载框架，因此 Matisse 通过 ImageEngine 接口将图片的显示逻辑交由引用方来实现，避免重复集成多个图片加载框架
+imageEngine 用于自定义图片加载框架。考虑到引用方大概率已经集成了某个图片加载框架，因此 Matisse 通过 ImageEngine 接口来让开发者可以自由选择要使用的图片加载框架
 
 ```kotlin
 interface ImageEngine : Parcelable {
@@ -210,7 +189,7 @@ interface ImageEngine : Parcelable {
     fun Thumbnail(mediaResource: MediaResource)
 
     /**
-     * 在预览页面加载大图时调用
+     * 加载大图时调用
      */
     @Composable
     fun Image(mediaResource: MediaResource)
@@ -218,34 +197,42 @@ interface ImageEngine : Parcelable {
 }
 ```
 
-也正因为如此，引用方的项目需要开启对 Jetpack Compose 的支持。kotlinCompilerExtensionVersion 的具体版本取决于引用方的 Kotlin 版本：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
+目前，比较主流且支持 Jetpack Compose 的图片加载框架有两个：Glide 和 Coil，Matisse 默认集成了相应的 ImageEngine 实现：GlideImageEngine 和 CoilImageEngine，引用方可以按照自己的实际情况进行选择
 
-```kotlin
-android {
-  buildFeatures {
-      compose = true
-  }
-  composeOptions {
-      kotlinCompilerExtensionVersion = "x.x.x"
-  }
-}
-```
+### GlideImageEngine
 
-目前，支持 Jetpack Compose 且比较主流的图片加载框架有两个：Coil 和 Glide。这里分别提供相应的示例代码，引用方按照自己的实际情况进行选择即可
-
-### CoilImageEngine
-
-引入 Coil，根据实际需要来决定是否要引入 `coil-gif` 和 `coil-video`
+引用方需要在自己的项目中手动引入 Glide 的 Jetpack Compose 扩展依赖库
 
 ```kotlin
 dependencies {
-    def coilVersion = "2.5.0"
+    val glideComposeVersion = "1.0.0-beta01"
+    implementation("com.github.bumptech.glide:compose:$glideComposeVersion")
+}
+```
+
+然后就可以直接使用 GlideImageEngine 了
+
+```kotlin
+val matisse = Matisse(
+    maxSelectable = 1,
+    imageEngine = GlideImageEngine(),
+    mediaType = MediaType.ImageOnly
+)
+```
+
+### CoilImageEngine
+
+引用方需要在自己的项目中手动引入 Coil 的 Jetpack Compose 扩展依赖库，根据实际情况来决定是否要引入 `coil-gif` 和 `coil-video`
+
+```kotlin
+dependencies {
+    val coilVersion = "2.5.0"
     //必选
-    implementation "io.coil-kt:coil-compose:$coilVersion"
+    implementation("io.coil-kt:coil-compose:$coilVersion")
     //可选，需要展示 Gif 则引入
-    implementation "io.coil-kt:coil-gif:$coilVersion"
+    implementation("io.coil-kt:coil-gif:$coilVersion")
     //可选，需要展示 Video 则引入
-    implementation "io.coil-kt:coil-video:$coilVersion"
+    implementation("io.coil-kt:coil-video:$coilVersion")
 }
 ```
 
@@ -269,110 +256,65 @@ private fun initCoil(context: Context) {
 }
 ```
 
-如下即可实现 CoilImageEngine
+然后就可以直接使用 CoilImageEngine 了
 
 ```kotlin
-class CoilImageEngine : ImageEngine {
+val matisse = Matisse(
+    maxSelectable = 1,
+    imageEngine = CoilImageEngine(),
+    mediaType = MediaType.ImageOnly
+)
+```
 
-    @Composable
-    override fun Thumbnail(mediaResource: MediaResource) {
-        AsyncImage(
-            modifier = Modifier.fillMaxSize(),
-            model = mediaResource.uri,
-            contentScale = ContentScale.Crop,
-            contentDescription = mediaResource.name
-        )
-    }
+### 自定义
 
-    @Composable
-    override fun Image(mediaResource: MediaResource) {
-        if (mediaResource.isVideo) {
-            AsyncImage(
-                modifier = Modifier.fillMaxWidth(),
-                model = mediaResource.uri,
-                contentScale = ContentScale.FillWidth,
-                contentDescription = mediaResource.name
-            )
-        } else {
-            AsyncImage(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(state = rememberScrollState()),
-                model = mediaResource.uri,
-                contentScale = ContentScale.FillWidth,
-                contentDescription = mediaResource.name
-            )
-        }
-    }
+假如默认的 GlideImageEngine 和 CoilImageEngine 不符合需求，或者是想要使用其它的图片加载框架的话，开发者可以自己来手动实现 ImageEngine
 
+此时引用方的项目就需要开启 Jetpack Compose 功能，并设置 kotlinCompilerExtensionVersion 版本，具体版本取决于引用方的 Kotlin 版本：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
+
+```kotlin
+android {
+  buildFeatures {
+      compose = true
+  }
+  composeOptions {
+      kotlinCompilerExtensionVersion = "x.x.x"
+  }
 }
 ```
 
-### GlideImageEngine
+另外，由于 ImageEngine 接口继承了 Parcelable 接口，因此 ImageEngine 的任意子类也均需要实现 Parcelable。建议开发者通过引入 Kotlin 的 Parcelize 插件来实现自动序列化
 
-引入 Glide
-
-```kotlin
-dependencies {
-    def glideComposeVersion = "1.0.0-beta01"
-    implementation "com.github.bumptech.glide:compose:$glideComposeVersion"
-}
-```
-
-如下即可实现 GlideImageEngine
-
-```kotlin
-class GlideImageEngine : ImageEngine {
-
-    @OptIn(ExperimentalGlideComposeApi::class)
-    @Composable
-    override fun Thumbnail(mediaResource: MediaResource) {
-        GlideImage(
-            modifier = Modifier.fillMaxSize(),
-            model = mediaResource.uri,
-            contentScale = ContentScale.Crop,
-            contentDescription = mediaResource.name
-        )
-    }
-
-    @OptIn(ExperimentalGlideComposeApi::class)
-    @Composable
-    override fun Image(mediaResource: MediaResource) {
-        if (mediaResource.isVideo) {
-            GlideImage(
-                modifier = Modifier.fillMaxWidth(),
-                model = mediaResource.uri,
-                contentScale = ContentScale.Fit,
-                contentDescription = mediaResource.name
-            )
-        } else {
-            GlideImage(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(state = rememberScrollState()),
-                model = mediaResource.uri,
-                contentScale = ContentScale.Fit,
-                contentDescription = mediaResource.name
-            )
-        }
-    }
-
-}
-```
-
-> 需要注意，由于 ImageEngine 接口继承于 Parcelable 接口，所以 ImageEngine 的任意子类也均需要实现 Parcelable。建议开发者通过引入 Kotlin 的 Parcelize 插件来实现自动序列化
->
-> 另外，假如引用方希望同时集成图片缩放功能的话，可以去集成任意适用于 Jetpack Compose 的图片缩放库。Matisse 的主项目中就提供了相关的示例代码，开发者可以参照实现方式
-
+假如引用方希望同时集成图片缩放功能的话，可以去引入任意适用于 Jetpack Compose 的图片缩放库，Matisse 的主项目中就提供了相关的示例代码，开发者可以参照实现方式
 
 ## 4、singleMediaType
 
-singleMediaType 用于当 MimeType 同时包含图片和视频两种类型时，是否允许用户同时选择图片和视频
+singleMediaType 用于当 mediaType 同时包含图片和视频两种类型时，设置用户是否允许同时选择图片和视频，值为 true 时只能选择一种媒体类型
 
-- 为 true 时，用户只能选择一种媒体类型。当用户已选择图片类型时无法再选中视频类型，反之亦然
-- 为 false 时，允许用户同时选择图片和视频两种类型
+## 5、mediaFilter
 
-## 5、captureStrategy
+mediaFilter 用于设置媒体资源的筛选规则，其作用有两个：
+
+- 忽略特定的媒体资源
+- 默认选中特定的媒体资源
+
+MediaFilter 本身是一个接口，有一个默认实现 DefaultMediaFilter，其包含的三个构造参数就分别对应上述两个功能
+
+```kotlin
+/**
+ * @param ignoredMimeType 包含在内的 mimeType 将会被忽略，不会展示给用户
+ * @param ignoredResourceUri 包含在内的 Uri 将会被忽略，不会展示给用户
+ * @param selectedResourceUri 包含在内的 Uri 将会被默认选中
+ */
+@Parcelize
+class DefaultMediaFilter(
+    private val ignoredMimeType: Set<String> = emptySet(),
+    private val ignoredResourceUri: Set<Uri> = emptySet(),
+    private val selectedResourceUri: Set<Uri> = emptySet()
+) : MediaFilter
+```
+
+## 6、captureStrategy
 
 captureStrategy 即拍照策略，用于支持两种拍照场景：
 
@@ -381,13 +323,13 @@ captureStrategy 即拍照策略，用于支持两种拍照场景：
 
 CaptureStrategy 决定了相机的启动参数、照片的命名和存储规则、权限的申请规则
 
-Matisse 提供了 CaptureStrategy 的三种默认实现，用户的感知各不相同
+Matisse 提供了 CaptureStrategy 的三种默认实现，对用户的感知各不相同
 
 - FileProviderCaptureStrategy
 - MediaStoreCaptureStrategy
 - SmartCaptureStrategy
 
-### FileProviderCaptureStrategy
+### 1、FileProviderCaptureStrategy
 
 开启拍照功能，通过 FileProvider 来生成拍照所需要的 imageUri，并将图片保存到应用的私有目录内
 
@@ -416,7 +358,7 @@ Matisse 提供了 CaptureStrategy 的三种默认实现，用户的感知各不�
 </paths>
 ```
 
-### MediaStoreCaptureStrategy
+### 2、MediaStoreCaptureStrategy
 
 开启拍照功能，通过系统的 MediaStore 来生成拍照所需要的 imageUri，并将图片保存到系统相册中
 
@@ -427,7 +369,7 @@ Matisse 提供了 CaptureStrategy 的三种默认实现，用户的感知各不�
 
 所以，采用此策略后，如果你的项目的 minSdkVersion 小于 29 则需要声明 `WRITE_EXTERNAL_STORAGE` 权限，否则不需要声明
 
-### SmartCaptureStrategy
+### 3、SmartCaptureStrategy
 
 开启拍照功能，此策略同时包含了 FileProviderCaptureStrategy 和 MediaStoreCaptureStrategy 两种策略，因此外部也需要像 FileProviderCaptureStrategy 一样配置 FileProvider，通过 `authorities` 来实例化 SmartCaptureStrategy
 
@@ -438,7 +380,7 @@ SmartCaptureStrategy 的执行策略是：
 
 采用此策略后，既无需申请权限，又可以在 Android 10 开始之后的系统版本将照片存入到系统相册中，同时平衡了 “隐私安全” 和 “用户体验” 两者
 
-### 总结
+### 4、总结
 
 | 拍照策略                    | 需要的权限                                                   | 配置项                | 图片对用户是否可见                                           |
 | --------------------------- | ------------------------------------------------------------ | --------------------- | ------------------------------------------------------------ |
@@ -457,7 +399,7 @@ SmartCaptureStrategy 的执行策略是：
 > 此外，CaptureStrategy 接口内包含一个返回值类型为 Bundle 的默认方法 `getCaptureExtra` ，该返回值会被添加到用于启动系统相机的 Intent 中，可用于为相机设置启动参数（例如，开启前置摄像头）。相对应的，FileProviderCaptureStrategy、MediaStoreCaptureStrategy、SmartCaptureStrategy 也都包含一个 Bundle 类型的构造参数作为 `getCaptureExtra` 方法的返回值，引用方可以通过该参数来控制相机属性
 
 
-# 五、自定义主题和文本
+# 五、主题和文本
 
 Matisse 提供了日间和夜间两套默认主题，也支持引用方进一步自定义主题
 
@@ -492,8 +434,9 @@ Matisse 提供了日间和夜间两套默认主题，也支持引用方进一步
     <color name="matisse_check_box_circle_color_if_disable">#80FFFFFF</color>
     <color name="matisse_check_box_fill_color">#FF03A9F4</color>
     <color name="matisse_check_box_text_color">#FFFFFFFF</color>
-    <color name="matisse_video_icon_color">#99FFFFFF</color>
     <color name="matisse_circular_loading_color">#FF03A9F4</color>
+    <color name="matisse_video_icon_color">#FFFFFFFF</color>
+    <color name="matisse_video_view_page_background_color">#FF22202A</color>
 </resources>
 ```
 
@@ -506,9 +449,8 @@ Matisse 提供了日间和夜间两套默认主题，也支持引用方进一步
     <string name="matisse_read_media_permission_denied">请授予相册访问权限后重试</string>
     <string name="matisse_write_external_storage_permission_denied">请授予存储写入权限后重试</string>
     <string name="matisse_camera_permission_denied">请授予拍照权限后重试</string>
-    <string name="matisse_limit_the_number_of_pictures">最多只能选择%d张图片</string>
+    <string name="matisse_limit_the_number_of_media">最多只能选择 %d 个图片或视频</string>
     <string name="matisse_cannot_select_both_picture_and_video_at_the_same_time">不能同时选择图片和视频</string>
-    <string name="matisse_no_apps_support_video_preview">没有可用于预览视频的应用</string>
     <string name="matisse_no_apps_support_take_picture">没有可用于拍照的应用</string>
     <string name="matisse_preview">预览</string>
     <string name="matisse_sure">确定(%d/%d)</string>
@@ -520,7 +462,7 @@ Matisse 提供了日间和夜间两套默认主题，也支持引用方进一步
 
 Matisse 没有主动声明任何权限，开发者需要根据实际情况在自己的项目中进行按需声明
 
-## 必需权限
+## 1、必需权限
 
 必需权限用于读取系统相册内的图片和视频
 
@@ -532,7 +474,7 @@ Matisse 没有主动声明任何权限，开发者需要根据实际情况在自
 <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
 ```
 
-### targetSdkVersion 大于等于  33
+### targetSdkVersion 大于等于  33
 
 如果应用的 targetSdkVersion 大于等于 33
 
@@ -552,7 +494,7 @@ Matisse 没有主动声明任何权限，开发者需要根据实际情况在自
     android:maxSdkVersion="32" />
 ```
 
-## 可选权限
+## 2、可选权限
 
 可选权限是否需要声明取决于开发者采用的拍照策略和应用的 minSdkVersion
 
