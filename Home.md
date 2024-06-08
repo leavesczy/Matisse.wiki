@@ -1,6 +1,6 @@
 # 一、Matisse
 
-一个用 Jetpack Compose 实现的 Android 图片/视频 选择框架
+一个用 Jetpack Compose 实现的 Android 图片 & 视频 选择框架
 
 - 适配到 Android 14
 - 解决了多个系统兼容性问题
@@ -38,12 +38,12 @@ dependencies {
 
 Matisse 包含两种使用场景，可以组合使用或者是单独使用，这两种场景分别对应两个 ActivityResultContract
 
-- MatisseContract。直接展示系统相册内的图片和视频，支持同时启用拍照功能
+- MatisseContract。展示系统相册内的图片和视频，支持同时启用拍照功能
 - MatisseCaptureContract。直接启动系统相机，拍摄照片
 
 ## 1、MatisseContract
 
-MatisseContract 的启动参数是 Matisse 类，在回调函数里获取用户选择的图片或视频，返回值类型为 `List<MediaResource>?`。如果启用了拍照功能，返回的也可能是用户刚拍摄的照片
+MatisseContract 的启动参数是 Matisse 类，在回调函数里获取用户选择的图片或视频，返回值类型为 `List<MediaResource>?`
 
 Jetpack Compose：
 
@@ -197,7 +197,7 @@ interface ImageEngine : Parcelable {
 }
 ```
 
-目前，比较主流且支持 Jetpack Compose 的图片加载框架有两个：Glide 和 Coil，Matisse 默认集成了相应的 ImageEngine 实现：GlideImageEngine 和 CoilImageEngine，引用方可以按照自己的实际情况进行选择
+目前，比较主流且支持 Jetpack Compose 的图片加载框架有两个：Glide 和 Coil。Matisse 默认集成了相应的 ImageEngine 实现：GlideImageEngine 和 CoilImageEngine，引用方可以按照自己的实际情况进行选择
 
 ### GlideImageEngine
 
@@ -226,7 +226,7 @@ val matisse = Matisse(
 
 ```kotlin
 dependencies {
-    val coilVersion = "2.5.0"
+    val coilVersion = "2.6.0"
     //必选
     implementation("io.coil-kt:coil-compose:$coilVersion")
     //可选，需要展示 Gif 则引入
@@ -270,7 +270,7 @@ val matisse = Matisse(
 
 假如默认的 GlideImageEngine 和 CoilImageEngine 不符合需求，或者是想要使用其它的图片加载框架的话，开发者可以自己来手动实现 ImageEngine
 
-此时引用方的项目就需要开启 Jetpack Compose 功能，并设置 kotlinCompilerExtensionVersion 版本，具体版本取决于引用方的 Kotlin 版本：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
+此时引用方的项目就需要开启 Jetpack Compose 功能了，并设置 kotlinCompilerExtensionVersion 版本，具体版本取决于引用方的 Kotlin 版本：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
 
 ```kotlin
 android {
@@ -285,11 +285,11 @@ android {
 
 另外，由于 ImageEngine 接口继承了 Parcelable 接口，因此 ImageEngine 的任意子类也均需要实现 Parcelable。建议开发者通过引入 Kotlin 的 Parcelize 插件来实现自动序列化
 
-假如引用方希望同时集成图片缩放功能的话，可以去引入任意适用于 Jetpack Compose 的图片缩放库，Matisse 的主项目中就提供了相关的示例代码，开发者可以参照实现方式
+假如引用方希望同时集成图片缩放功能的话，可以去引用任意适用于 Jetpack Compose 的图片缩放库，Matisse 提供了相关的示例代码，开发者可以去参照实现方式
 
 ## 4、singleMediaType
 
-singleMediaType 用于当 mediaType 同时包含图片和视频两种类型时，设置用户是否允许同时选择图片和视频，值为 true 时只能选择一种媒体类型
+singleMediaType 用于当 mediaType 同时包含图片和视频两种类型时，设置是否允许用户同时选择图片和视频，值为 true 时只能选择一种媒体类型
 
 ## 5、mediaFilter
 
@@ -498,7 +498,6 @@ Matisse 没有主动声明任何权限，开发者需要根据实际情况在自
 
 可选权限是否需要声明取决于开发者采用的拍照策略和应用的 minSdkVersion
 
-- NothingCaptureStrategy。无需申请此权限
 - SmartCaptureStrategy。无需申请此权限
 - FileProviderCaptureStrategy。无需申请此权限
 - MediaStoreCaptureStrategy 
