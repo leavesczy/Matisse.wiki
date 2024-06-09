@@ -1,6 +1,6 @@
 # 一、Matisse
 
-一个用 Jetpack Compose 实现的 Android 图片 & 视频 选择框架
+一个用 Jetpack Compose 实现的 Android 图片视频选择框架
 
 - 适配到 Android 14
 - 解决了多个系统兼容性问题
@@ -131,16 +131,16 @@ takePictureLauncher.launch(MatisseCapture(captureStrategy = MediaStoreCaptureStr
 /**
  * @param maxSelectable 用于设置最多能选择几个媒体资源
  * @param imageEngine 用于自定义图片加载框架
+ * @param fastSelect 用于设置是否免去预览图片和确认选择的流程。值为 true 时 maxSelectable 必须为 1
  * @param mediaType 用于设置要加载的媒体资源类型。默认仅图片
  * @param singleMediaType 用于设置是否允许同时选择图片和视频。默认允许
  * @param mediaFilter 用于设置媒体资源的筛选规则。默认不进行筛选
  * @param captureStrategy 拍照策略。默认不开启拍照功能
  */
-@Stable
-@Parcelize
 data class Matisse(
     val maxSelectable: Int,
     val imageEngine: ImageEngine,
+    val fastSelect: Boolean = false,
     val mediaType: MediaType = MediaType.ImageOnly,
     val singleMediaType: Boolean = false,
     val mediaFilter: MediaFilter? = null,
@@ -157,7 +157,11 @@ data class MatisseCapture(val captureStrategy: CaptureStrategy)
 
 maxSelectable 用于设置最多能选择几个媒体资源
 
-## 2、mediaType
+## 2、fastSelect
+
+fastSelect 用于设置是否免去预览图片和确认选择的流程，仅在 maxSelectable 为 1 时才能设置为 true。当值为 true 时，用户点击图片后就会立马返回所选图片，无需再次确认
+
+## 3、mediaType
 
 mediaType 用于设置要加载的媒体资源类型，包含以下四种类型供开发者选择
 
@@ -175,7 +179,7 @@ val imageAndVideo = MediaType.ImageAndVideo
 val mimeTypes = MediaType.MultipleMimeType(mimeTypes = setOf("image/jpeg", "video/mp4"))
 ```
 
-## 3、imageEngine
+## 4、imageEngine
 
 imageEngine 用于自定义图片加载框架。考虑到引用方大概率已经集成了某个图片加载框架，因此 Matisse 通过 ImageEngine 接口来让开发者可以自由选择要使用的图片加载框架
 
@@ -270,16 +274,34 @@ val matisse = Matisse(
 
 假如默认的 GlideImageEngine 和 CoilImageEngine 不符合需求，或者是想要使用其它的图片加载框架的话，开发者可以自己来手动实现 ImageEngine
 
-此时引用方的项目就需要开启 Jetpack Compose 功能了，并设置 kotlinCompilerExtensionVersion 版本，具体版本取决于引用方的 Kotlin 版本：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
+此时引用方的项目就需要开启 Jetpack Compose 功能并引用 kotlinCompiler 了
+
+引用 kotlinCompiler 的方式有两种，取决于引用方使用的 Kotlin 版本：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
+
+- 在 kotlin 2.0.0 版本之前，通过 kotlinCompilerExtensionVersion 进行引用
+
+  ```kotlin
+  android {
+    buildFeatures {
+        compose = true
+    }
+    composeOptions {
+        kotlinCompilerExtensionVersion = "x.x.x"
+    }
+  }
+  ```
+
+- 从 kotlin 2.0.0 版本开始，通过 Compose Compiler Gradle Plugin 进行引用
 
 ```kotlin
 android {
   buildFeatures {
       compose = true
   }
-  composeOptions {
-      kotlinCompilerExtensionVersion = "x.x.x"
-  }
+}
+
+plugins {
+    id("org.jetbrains.kotlin.plugin.compose") version "2.0.0"
 }
 ```
 
@@ -287,11 +309,11 @@ android {
 
 假如引用方希望同时集成图片缩放功能的话，可以去引用任意适用于 Jetpack Compose 的图片缩放库，Matisse 提供了相关的示例代码，开发者可以去参照实现方式
 
-## 4、singleMediaType
+## 5、singleMediaType
 
 singleMediaType 用于当 mediaType 同时包含图片和视频两种类型时，设置是否允许用户同时选择图片和视频，值为 true 时只能选择一种媒体类型
 
-## 5、mediaFilter
+## 6、mediaFilter
 
 mediaFilter 用于设置媒体资源的筛选规则，其作用有两个：
 
@@ -314,7 +336,7 @@ class DefaultMediaFilter(
 ) : MediaFilter
 ```
 
-## 6、captureStrategy
+## 7、captureStrategy
 
 captureStrategy 即拍照策略，用于支持两种拍照场景：
 
@@ -323,7 +345,7 @@ captureStrategy 即拍照策略，用于支持两种拍照场景：
 
 CaptureStrategy 决定了相机的启动参数、照片的命名和存储规则、权限的申请规则
 
-Matisse 提供了 CaptureStrategy 的三种默认实现，对用户的感知各不相同
+Matisse 提供了三种默认实现，用户的感知各不相同
 
 - FileProviderCaptureStrategy
 - MediaStoreCaptureStrategy
@@ -414,11 +436,10 @@ Matisse 提供了日间和夜间两套默认主题，也支持引用方进一步
     <color name="matisse_status_bar_color">#FFFFFFFF</color>
     <color name="matisse_navigation_bar_color">#FFFFFFFF</color>
     <color name="matisse_main_page_background_color">#FFFFFFFF</color>
-    <color name="matisse_preview_page_background_color">#FF22202A</color>
-    <color name="matisse_preview_page_controller_background_color">#FF2B2A34</color>
-    <color name="matisse_image_item_background_color">#66CCCCCC</color>
-    <color name="matisse_image_item_border_color_when_selected">#FF03A9F4</color>
-    <color name="matisse_capture_icon_color">#66000000</color>
+    <color name="matisse_media_item_background_color">#66CCCCCC</color>
+    <color name="matisse_media_item_scrim_color_when_selected">#80000000</color>
+    <color name="matisse_capture_item_background_color">#66CCCCCC</color>
+    <color name="matisse_capture_item_icon_color">#FFFFFFFF</color>
     <color name="matisse_top_bar_background_color">#FFFFFFFF</color>
     <color name="matisse_top_bar_icon_color">#FF000000</color>
     <color name="matisse_top_bar_text_color">#FF000000</color>
@@ -426,13 +447,17 @@ Matisse 提供了日间和夜间两套默认主题，也支持引用方进一步
     <color name="matisse_dropdown_menu_text_color">#FF000000</color>
     <color name="matisse_bottom_navigation_bar_background_color">#FFFFFFFF</color>
     <color name="matisse_preview_text_color">#FF000000</color>
-    <color name="matisse_preview_text_color_if_disable">#99000000</color>
-    <color name="matisse_sure_text_color">#FF03A9F4</color>
-    <color name="matisse_sure_text_color_if_disable">#9903A9F4</color>
-    <color name="matisse_back_text_color">#FFFFFFFF</color>
+    <color name="matisse_preview_text_color_if_disable">#FFC6CCD2</color>
+    <color name="matisse_sure_text_color">#FF000000</color>
+    <color name="matisse_sure_text_color_if_disable">#FFC6CCD2</color>
+    <color name="matisse_preview_page_background_color">#FF22202A</color>
+    <color name="matisse_preview_page_bottom_navigation_bar_background_color">#FF2B2A34</color>
+    <color name="matisse_preview_page_back_text_color">#FFFFFFFF</color>
+    <color name="matisse_preview_page_sure_text_color">#FFFFFFFF</color>
+    <color name="matisse_preview_page_sure_text_color_if_disable">#80FFFFFF</color>
     <color name="matisse_check_box_circle_color">#FFFFFFFF</color>
     <color name="matisse_check_box_circle_color_if_disable">#80FFFFFF</color>
-    <color name="matisse_check_box_fill_color">#FF03A9F4</color>
+    <color name="matisse_check_box_circle_fill_color">#FF03A9F4</color>
     <color name="matisse_check_box_text_color">#FFFFFFFF</color>
     <color name="matisse_circular_loading_color">#FF03A9F4</color>
     <color name="matisse_video_icon_color">#FFFFFFFF</color>
