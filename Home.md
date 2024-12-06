@@ -2,7 +2,6 @@
 
 一个用 Jetpack Compose 实现的 Android 图片视频选择框架
 
-- 适配到 Android 14
 - 解决了多个系统兼容性问题
 - 按需索取权限，遵循最佳用户实践
 - 完全用 Kotlin & Jetpack Compose 实现
@@ -181,7 +180,7 @@ val mimeTypes = MediaType.MultipleMimeType(mimeTypes = setOf("image/jpeg", "vide
 
 ## 4、imageEngine
 
-imageEngine 用于自定义图片加载框架。考虑到引用方大概率已经集成了某个图片加载框架，因此 Matisse 通过 ImageEngine 接口来让开发者可以自由选择要使用的图片加载框架
+ImageEngine 用于实现自定义图片加载框架。考虑到引用方大概率已经集成了某个图片加载框架，因此 Matisse 通过 ImageEngine 接口来让开发者可以自由选择要使用的图片加载框架
 
 ```kotlin
 interface ImageEngine : Parcelable {
@@ -201,7 +200,7 @@ interface ImageEngine : Parcelable {
 }
 ```
 
-目前，比较主流且支持 Jetpack Compose 的图片加载框架有两个：Glide 和 Coil。Matisse 默认集成了相应的 ImageEngine 实现：GlideImageEngine 和 CoilImageEngine，引用方可以按照自己的实际情况进行选择
+目前，比较主流且支持 Jetpack Compose 的图片加载框架有两个：Glide 和 Coil。Coil 又分为 2.0 版本 和 3.0 版本，两者并不兼容。Matisse 默认集成了相应的 ImageEngine 实现：GlideImageEngine、CoilImageEngine、Coil3ImageEngine，引用方可以按照自己的实际情况进行选择
 
 ### GlideImageEngine
 
@@ -209,12 +208,12 @@ interface ImageEngine : Parcelable {
 
 ```kotlin
 dependencies {
-    val glideComposeVersion = "1.0.0-beta01"
-    implementation("com.github.bumptech.glide:compose:$glideComposeVersion")
+    val version = "1.0.0-beta01"
+    implementation("com.github.bumptech.glide:compose:$version")
 }
 ```
 
-然后就可以直接使用 GlideImageEngine 了
+参照 Glide 官方文档完成初始化后，就可以直接使用 GlideImageEngine 了
 
 ```kotlin
 val matisse = Matisse(
@@ -226,41 +225,21 @@ val matisse = Matisse(
 
 ### CoilImageEngine
 
-引用方需要在自己的项目中手动引入 Coil 的 Jetpack Compose 扩展依赖库，根据实际情况来决定是否要引入 `coil-gif` 和 `coil-video`
+引用方需要在自己的项目中引入 Coil 的 Jetpack Compose 扩展依赖库，根据实际情况来决定是否要引入 `coil-gif` 和 `coil-video`
 
 ```kotlin
 dependencies {
-    val coilVersion = "2.6.0"
+    val version = "2.7.0"
     //必选
-    implementation("io.coil-kt:coil-compose:$coilVersion")
+    implementation("io.coil-kt:coil-compose:$version")
     //可选，需要展示 Gif 则引入
-    implementation("io.coil-kt:coil-gif:$coilVersion")
+    implementation("io.coil-kt:coil-gif:$version")
     //可选，需要展示 Video 则引入
-    implementation("io.coil-kt:coil-video:$coilVersion")
+    implementation("io.coil-kt:coil-video:$version")
 }
 ```
 
-初始化 Coil
-
-```kotlin
-private fun initCoil(context: Context) {
-    val imageLoader = ImageLoader.Builder(context = context)
-        .components {
-            //可选，需要展示 Gif 则引入
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                add(ImageDecoderDecoder.Factory())
-            } else {
-                add(GifDecoder.Factory())
-            }
-            //可选，需要展示 Video 则引入
-            add(VideoFrameDecoder.Factory())
-        }
-        .build()
-    Coil.setImageLoader(imageLoader)
-}
-```
-
-然后就可以直接使用 CoilImageEngine 了
+参照 Coil 官方文档完成初始化后，就可以直接使用 CoilImageEngine 了
 
 ```kotlin
 val matisse = Matisse(
@@ -270,26 +249,52 @@ val matisse = Matisse(
 )
 ```
 
+### Coil3ImageEngine
+
+引用方需要在自己的项目中引入 Coil 的 Jetpack Compose 扩展依赖库，根据实际情况来决定是否要引入 `coil-gif` 和 `coil-video`
+
+```kotlin
+dependencies {
+    val version = "3.0.4"
+    //必选
+    implementation("io.coil-kt.coil3:coil-compose:$version")
+    //可选，需要展示 Gif 则引入
+    implementation("io.coil-kt.coil3:coil-gif:$version")
+    //可选，需要展示 Video 则引入
+    implementation("io.coil-kt.coil3:coil-video:$version")
+}
+```
+
+参照 Coil 官方文档完成初始化后，就可以直接使用 Coil3ImageEngine 了
+
+```kotlin
+val matisse = Matisse(
+    maxSelectable = 1,
+    imageEngine = Coil3ImageEngine(),
+    mediaType = MediaType.ImageOnly
+)
+```
+
 ### 自定义
 
-假如默认的 GlideImageEngine 和 CoilImageEngine 不符合需求，或者是想要使用其它的图片加载框架的话，开发者可以自己来手动实现 ImageEngine
+假如默认的 ImageEngine 不符合你的需求，开发者可以自己来手动实现 ImageEngine
 
-此时引用方的项目就需要开启 Jetpack Compose 功能并引用 kotlinCompiler 了
+此时引用方的项目就需要开启 Jetpack Compose 支持并引用 kotlinCompiler 了
 
 引用 kotlinCompiler 的方式有两种，取决于引用方使用的 Kotlin 版本：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
 
 - 在 kotlin 2.0.0 版本之前，通过 kotlinCompilerExtensionVersion 进行引用
 
-  ```kotlin
-  android {
-    buildFeatures {
-        compose = true
-    }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "x.x.x"
-    }
-  }
-  ```
+```kotlin
+android {
+buildFeatures {
+    compose = true
+}
+composeOptions {
+    kotlinCompilerExtensionVersion = "x.x.x"
+}
+}
+```
 
 - 从 kotlin 2.0.0 版本开始，通过 Compose Compiler Gradle Plugin 进行引用
 
@@ -305,9 +310,9 @@ plugins {
 }
 ```
 
-另外，由于 ImageEngine 接口继承了 Parcelable 接口，因此 ImageEngine 的任意子类也均需要实现 Parcelable。建议开发者通过引入 Kotlin 的 Parcelize 插件来实现自动序列化
+另外，由于 ImageEngine 接口继承了 Parcelable 接口，因此 ImageEngine 的子类也均需要实现 Parcelable。建议开发者通过引入 Kotlin 的 Parcelize 插件来实现自动序列化
 
-假如引用方希望同时集成图片缩放功能的话，可以去引用任意适用于 Jetpack Compose 的图片缩放库，Matisse 提供了相关的示例代码，开发者可以去参照实现方式
+假如引用方希望为图片预览页面提供图片缩放功能，可以去引用任意适用于 Jetpack Compose 的图片缩放库来实现
 
 ## 5、singleMediaType
 
