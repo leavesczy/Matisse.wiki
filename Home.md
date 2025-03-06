@@ -255,7 +255,7 @@ val matisse = Matisse(
 
 ```kotlin
 dependencies {
-    val version = "3.0.4"
+    val version = "3.1.0"
     //必选
     implementation("io.coil-kt.coil3:coil-compose:$version")
     //可选，需要展示 Gif 则引入
@@ -287,12 +287,12 @@ val matisse = Matisse(
 
 ```kotlin
 android {
-buildFeatures {
-    compose = true
-}
-composeOptions {
-    kotlinCompilerExtensionVersion = "x.x.x"
-}
+    buildFeatures {
+        compose = true
+    }
+    composeOptions {
+        kotlinCompilerExtensionVersion = "x.x.x"
+    }
 }
 ```
 
@@ -300,9 +300,9 @@ composeOptions {
 
 ```kotlin
 android {
-  buildFeatures {
-      compose = true
-  }
+    buildFeatures {
+        compose = true
+    }
 }
 
 plugins {
@@ -442,6 +442,7 @@ Matisse 提供了日间和夜间两套默认主题，也支持引用方进一步
     <color name="matisse_navigation_bar_color">#FFFFFFFF</color>
     <color name="matisse_main_page_background_color">#FFFFFFFF</color>
     <color name="matisse_media_item_background_color">#66CCCCCC</color>
+    <color name="matisse_media_item_scrim_color_when_unselected">#0F000000</color>
     <color name="matisse_media_item_scrim_color_when_selected">#80000000</color>
     <color name="matisse_capture_item_background_color">#66CCCCCC</color>
     <color name="matisse_capture_item_icon_color">#FFFFFFFF</color>
