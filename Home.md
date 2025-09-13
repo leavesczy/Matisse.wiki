@@ -188,7 +188,7 @@ interface ImageEngine : Parcelable {
 
 ```kotlin
 dependencies {
-    val version = "1.0.0-beta01"
+    val version = "1.0.0-beta08"
     implementation("com.github.bumptech.glide:compose:$version")
 }
 ```
@@ -209,7 +209,7 @@ val matisse = Matisse(
 
 ```kotlin
 dependencies {
-    val version = "3.2.0"
+    val version = "3.3.0"
     //必选
     implementation("io.coil-kt.coil3:coil-compose:$version")
     //可选，需要展示 Gif 则引入
