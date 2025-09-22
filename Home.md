@@ -37,7 +37,7 @@ dependencies {
 
 Matisse 包含两种使用场景，可以单独使用或者组合使用，分别对应两个 ActivityResultContract
 
-- MatisseContract。展示系统相册内的图片和视频，支持同时启用拍照功能
+- MatisseContract。展示系统相册内的图片和视频，支持同时开启拍照功能
 - MatisseCaptureContract。直接启动系统相机拍摄照片
 
 ## 1、MatisseContract
@@ -160,7 +160,7 @@ maxSelectable 用于设置最多能选择几个媒体资源
 
 ## 2、imageEngine
 
-ImageEngine 接口用于让开发者可以自由选择要使用的图片加载框架
+ImageEngine 接口用于让引用方可以自由选择要使用的图片加载库
 
 ```kotlin
 interface ImageEngine : Parcelable {
@@ -180,7 +180,7 @@ interface ImageEngine : Parcelable {
 }
 ```
 
-目前，比较主流且支持 Jetpack Compose 的图片加载框架有两个：Glide 和 Coil。Matisse 默认集成了相应的 ImageEngine 实现：GlideImageEngine、CoilImageEngine，引用方可以按照自己的实际情况进行选择
+目前，比较主流且支持 Jetpack Compose 的图片加载库有两个：Glide 和 Coil，Matisse 包含了相应的 ImageEngine 实现：GlideImageEngine 和 CoilImageEngine，引用方按照自己的实际情况进行选择
 
 ### GlideImageEngine
 
@@ -247,7 +247,7 @@ android {
         compose = true
     }
     composeOptions {
-        kotlinCompilerExtensionVersion = "x.x.x"
+        kotlinCompilerExtensionVersion = "1.x.x"
     }
 }
 ```
@@ -262,13 +262,11 @@ android {
 }
 
 plugins {
-    id("org.jetbrains.kotlin.plugin.compose") version "2.0.0"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.x.x"
 }
 ```
 
-另外，由于 ImageEngine 接口继承了 Parcelable 接口，因此 ImageEngine 的子类也均需要实现 Parcelable，建议开发者通过引入 Kotlin 的 Parcelize 插件来实现自动序列化
-
-假如引用方希望为图片预览页提供图片缩放功能，可以去引用任意适用于 Jetpack Compose 的图片缩放库来实现
+> 由于 ImageEngine 接口继承了 Parcelable 接口，因此 ImageEngine 的子类也均需要实现 Parcelable，建议开发者通过引入 Kotlin 的 Parcelize 插件来实现自动序列化
 
 ## 3、gridColumns
 
@@ -366,7 +364,7 @@ Matisse 提供了三种默认实现，用户的感知各不相同
 </paths>
 ```
 
-假如引用方想要将图片存储在其它文件夹中，可以通过继承 FileProviderCaptureStrategy 来自定义 `getAuthorityDirectory` 方法进行实现，此时就需要同步修改 `file_provider_paths` 了
+假如引用方想要将图片存储在其它文件夹中，可以通过继承 FileProviderCaptureStrategy 并重写 `getAuthorityDirectory` 方法进行实现，此时就需要同步修改 `file_provider_paths` 了
 
 ```kotlin
 data class CustomFileProviderCaptureStrategy(
@@ -418,7 +416,7 @@ SmartCaptureStrategy 的执行策略是：
 开发者根据自己的实际情况来选择拍照策略：
 
 - 如果应用本身就拥有 `WRITE_EXTERNAL_STORAGE` 权限的话，建议选 MediaStoreCaptureStrategy，拍摄的图片保存到系统相册中也比较符合用户的认知
-- 如果应用本身就没有 `WRITE_EXTERNAL_STORAGE` 权限的话，建议选 FileProviderCaptureStrategy 或 SmartCaptureStrategy，为了相册问题而多申请一个敏感权限得不偿失
+- 如果应用本身就没有 `WRITE_EXTERNAL_STORAGE` 权限的话，建议选 FileProviderCaptureStrategy 或 SmartCaptureStrategy，为了相册问题而多申请一个敏感权限有点得不偿失
 
 > CaptureStrategy 本身是一个接口，假如以上三种拍照策略均无法满足你的需求的话，开发者可以自己来实现 CaptureStrategy 接口
 >
@@ -509,17 +507,15 @@ Matisse 没有主动声明任何权限，开发者需要根据实际情况在自
 
 如果应用的 targetSdkVersion 大于等于 33
 
-- 需要展示的仅是图片，声明 `READ_EXTERNAL_STORAGE` 和 `READ_MEDIA_IMAGES` 两个权限
-- 需要展示的仅是视频，声明 `READ_EXTERNAL_STORAGE` 和 `READ_MEDIA_VIDEO` 两个权限
-- 需要同时展示图片和视频，声明 `READ_EXTERNAL_STORAGE`、`READ_MEDIA_IMAGES` 、`READ_MEDIA_VIDEO` 三个权限
+- 需要展示的仅是图片，需声明 `READ_EXTERNAL_STORAGE` 和 `READ_MEDIA_IMAGES` 两个权限
+- 需要展示的仅是视频，需声明 `READ_EXTERNAL_STORAGE` 和 `READ_MEDIA_VIDEO` 两个权限
+- 需要同时展示图片和视频，需声明 `READ_EXTERNAL_STORAGE`、`READ_MEDIA_IMAGES` 、`READ_MEDIA_VIDEO` 三个权限
 
 此外，在这种情况下，`READ_EXTERNAL_STORAGE` 权限已无法用于 Android 13 开始之后的系统版本了，所以可以将权限的 maxSdkVersion 设为 32
 
 ```kotlin
 <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-
 <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-
 <uses-permission
     android:name="android.permission.READ_EXTERNAL_STORAGE"
     android:maxSdkVersion="32" />
@@ -533,7 +529,7 @@ Matisse 没有主动声明任何权限，开发者需要根据实际情况在自
 - FileProviderCaptureStrategy。无需申请此权限
 - MediaStoreCaptureStrategy 
   - 如果应用的 `minSdkVersion` 大于等于 29。无需申请此权限
-  - 如果应用的 `minSdkVersion` 小于 29。由于在 Android 10 之前向系统相册写入图片需要存储写入权限，所以需要声明 `WRITE_EXTERNAL_STORAGE` 权限。此外，在这种情况下，Android 10 开始之后的系统版本不再需要此权限，因此可以将权限的 `maxSdkVersion` 设为 28
+  - 如果应用的 `minSdkVersion` 小于 29。由于在 Android 10 之前向系统相册写入图片需要存储写入权限，所以需要声明 `WRITE_EXTERNAL_STORAGE` 权限。遵循按需索取权限的原则，也可以将权限的 `maxSdkVersion` 设为 28
 
 ```kotlin
 <uses-permission
