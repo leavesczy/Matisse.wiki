@@ -21,7 +21,6 @@
 
 ```kotlin
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
         mavenCentral()
@@ -235,38 +234,9 @@ val matisse = Matisse(
 
 假如默认的 ImageEngine 不符合你的需求，引用方可以自己来手动实现 ImageEngine
 
-此时引用方的项目就需要开启 Jetpack Compose 支持并引用 kotlinCompiler 了
+此时引用方的项目就需要开启 Jetpack Compose 支持并引用 kotlinCompiler 了。引用 kotlinCompiler 的方式有两种，取决于引用方使用的 Kotlin 版本：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
 
-引用 kotlinCompiler 的方式有两种，取决于引用方使用的 Kotlin 版本：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
-
-- 在 kotlin 2.0.0 版本之前，通过 kotlinCompilerExtensionVersion 进行引用
-
-```kotlin
-android {
-    buildFeatures {
-        compose = true
-    }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.x.x"
-    }
-}
-```
-
-- 从 kotlin 2.0.0 版本开始，通过 Compose Compiler Gradle Plugin 进行引用
-
-```kotlin
-android {
-    buildFeatures {
-        compose = true
-    }
-}
-
-plugins {
-    id("org.jetbrains.kotlin.plugin.compose") version "2.x.x"
-}
-```
-
-> 由于 ImageEngine 接口继承了 Parcelable 接口，因此 ImageEngine 的子类也均需要实现 Parcelable，建议开发者通过引入 Kotlin 的 Parcelize 插件来实现自动序列化
+另外，由于 ImageEngine 接口继承了 Parcelable 接口，因此 ImageEngine 的子类也均需要实现 Parcelable，建议开发者通过引入 Kotlin 的 Parcelize 插件来实现自动序列化
 
 ## 3、gridColumns
 
