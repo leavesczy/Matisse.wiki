@@ -1,14 +1,14 @@
 # 一、Matisse
 
-一个用 Jetpack Compose 实现的 Android 图片视频选择框架
+一个基于 Jetpack Compose 实现的 Android 图片和视频选择框架
 
-- 解决了多个系统兼容性问题
-- 按需索取权限，遵循最佳用户实践
-- 完全用 Kotlin & Jetpack Compose 实现
-- 支持多种拍照策略，可以自由定义拍照逻辑
-- 支持自定义图片加载框架，可以自由定义加载逻辑
-- 支持同时选择图片和视频，或者单独选择两者之一
-- 支持精细自定义主题，提供了日夜间两套默认主题
+- **广泛的兼容性**：有效解决了不同系统版本间的兼容性问题
+- **最佳权限实践**：遵循 Android 权限管理最佳实践，按需申请权限
+- **纯 Kotlin 与 Compose**：完全采用 Kotlin 和 Jetpack Compose 构建，拥抱现代 Android 开发
+- **灵活的拍照策略**：支持多种拍摄策略，并允许开发者自定义拍照逻辑
+- **自定义图片加载**：支持接入各类图片加载框架（如 Coil, Glide）
+- **灵活的选择模式**：支持同时选择图片和视频，也支持仅选择其中一种媒体类型
+- **完善的主题系统**：提供深度的 UI 定制能力，并内置了浅色和深色两套默认主题
 
 关联的文章：
 
@@ -208,7 +208,7 @@ val matisse = Matisse(
 
 ```kotlin
 dependencies {
-    val version = "3.3.0"
+    val version = "3.4.0"
     //必选
     implementation("io.coil-kt.coil3:coil-compose:$version")
     //可选，需要展示 Gif 则引入
@@ -228,13 +228,9 @@ val matisse = Matisse(
 )
 ```
 
-> 需要注意，Coil 分为 2.x 版本 和 3.x 版本，两者并不兼容，Matisse 包含的是 3.x 版本。假如引用方使用的是 Coil 2 版本，可以参照 CoilImageEngine 自己进行实现
-
 ### 自定义
 
-假如默认的 ImageEngine 不符合你的需求，引用方可以自己来手动实现 ImageEngine
-
-此时引用方的项目就需要开启 Jetpack Compose 支持并引用 kotlinCompiler 了。引用 kotlinCompiler 的方式有两种，取决于引用方使用的 Kotlin 版本：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
+假如默认的 ImageEngine 不符合你的需求，引用方可以自己来手动实现 ImageEngine。此时引用方的项目需要开启 Jetpack Compose 功能并引用 kotlinCompiler：[Compose to Kotlin Compatibility Map](https://developer.android.com/jetpack/androidx/releases/compose-kotlin?hl=en)
 
 另外，由于 ImageEngine 接口继承了 Parcelable 接口，因此 ImageEngine 的子类也均需要实现 Parcelable，建议开发者通过引入 Kotlin 的 Parcelize 插件来实现自动序列化
 
