@@ -32,7 +32,7 @@ dependencies {
 }
 ```
 
-Matisse 不传递 Coil 或 Glide。使用哪个图片引擎，就在宿主中添加对应依赖，见下文 `imageEngine`。
+Matisse 要求宿主 `minSdk >= 24`（Android 7.0）且 `compileSdk >= 37.2`。不传递 Coil 或 Glide，使用哪个图片引擎，就在宿主中添加对应依赖，见下文 `imageEngine`。
 
 # 三、基本使用
 
@@ -184,7 +184,7 @@ interface ImageEngine : Parcelable {
 
 ```kotlin
 dependencies {
-    implementation("com.github.bumptech.glide:compose:1.0.0-beta10")
+    implementation("com.github.bumptech.glide:compose:1.0.0-beta11")
 }
 ```
 
@@ -204,7 +204,7 @@ val matisse = Matisse(
 
 ```kotlin
 dependencies {
-    val version = "3.6.3"
+    val version = "3.7.0"
     implementation("io.coil-kt.coil3:coil-compose:$version")
     implementation("io.coil-kt.coil3:coil-video:$version")
     // 可选，预览动图时引入
@@ -266,19 +266,23 @@ class MyImageEngine : ImageEngine {
 
     @Composable
     override fun Preview(mediaResource: MediaResource) {
-        val modifier = if (mediaResource.isVideo) {
-            Modifier.fillMaxWidth()
+        if (mediaResource.isVideo) {
+            AsyncImage(
+                modifier = Modifier.fillMaxSize(),
+                model = mediaResource.uri,
+                contentScale = ContentScale.Fit,
+                contentDescription = null
+            )
         } else {
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(state = rememberScrollState())
+            AsyncImage(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(state = rememberScrollState()),
+                model = mediaResource.uri,
+                contentScale = ContentScale.FillWidth,
+                contentDescription = null
+            )
         }
-        AsyncImage(
-            modifier = modifier,
-            model = mediaResource.uri,
-            contentScale = ContentScale.FillWidth,
-            contentDescription = null
-        )
     }
 
 }
@@ -373,11 +377,11 @@ SmartCaptureStrategy(
 
 ### 如何选择
 
-| 策略 | 存储权限 | 额外配置 | 照片是否出现在系统相册 |
-| --- | --- | --- | --- |
-| FileProviderCaptureStrategy | 无 | FileProvider | 否，应用私有目录 |
-| MediaStoreCaptureStrategy | Android 10 之前需要 `WRITE_EXTERNAL_STORAGE` | 无 | 是 |
-| SmartCaptureStrategy | 无 | FileProvider | Android 10 起可见 |
+| 策略                        | 存储权限                                     | 额外配置     | 照片是否出现在系统相册 |
+| --------------------------- | -------------------------------------------- | ------------ | ---------------------- |
+| FileProviderCaptureStrategy | 无                                           | FileProvider | 否，应用私有目录       |
+| MediaStoreCaptureStrategy   | Android 10 之前需要 `WRITE_EXTERNAL_STORAGE` | 无           | 是                     |
+| SmartCaptureStrategy        | 无                                           | FileProvider | Android 10 起可见      |
 
 应用本身已有存储写入权限时，适合使用 MediaStore。没有该权限时，适合使用 FileProvider 或 Smart。
 
@@ -410,8 +414,10 @@ Matisse 提供日间和夜间两套默认主题。在宿主的 `values`、`value
     <color name="matisse_media_item_background_color">#FFE6E8ED</color>
     <color name="matisse_media_item_scrim_unselected_color">#08000000</color>
     <color name="matisse_media_item_scrim_selected_color">#66000000</color>
-    <color name="matisse_media_video_icon_background_color">#F7FFFFFF</color>
-    <color name="matisse_media_video_icon_color">#FF0B1F3A</color>
+    <color name="matisse_media_video_icon_background_color">#73000000</color>
+    <color name="matisse_media_video_icon_color">#FFFFFFFF</color>
+    <color name="matisse_media_video_duration_background_color">#8C000000</color>
+    <color name="matisse_media_video_duration_text_color">#FFFFFFFF</color>
     <color name="matisse_capture_background_color">#FFE6E8ED</color>
     <color name="matisse_capture_icon_color">#665B6B82</color>
     <color name="matisse_top_bar_background_color">#FFFFFFFF</color>
@@ -428,6 +434,12 @@ Matisse 提供日间和夜间两套默认主题。在宿主的 `values`、`value
     <color name="matisse_preview_page_bottom_bar_background_color">#E6162033</color>
     <color name="matisse_preview_page_confirm_text_color">#FF5BA3F7</color>
     <color name="matisse_preview_page_confirm_text_disabled_color">#665BA3F7</color>
+    <color name="matisse_video_player_controls_background_color">#8C000000</color>
+    <color name="matisse_video_player_controls_border_color">#24FFFFFF</color>
+    <color name="matisse_video_player_time_text_color">#FFFFFFFF</color>
+    <color name="matisse_video_player_progress_thumb_color">#FFFFFFFF</color>
+    <color name="matisse_video_player_progress_active_color">#FF3B9AFF</color>
+    <color name="matisse_video_player_progress_inactive_color">#4DFFFFFF</color>
     <color name="matisse_checkbox_circle_stroke_color">#F7FFFFFF</color>
     <color name="matisse_checkbox_circle_stroke_disabled_color">#66FFFFFF</color>
     <color name="matisse_checkbox_circle_fill_unselected_color">#26000000</color>
@@ -478,10 +490,15 @@ Matisse 提供日间和夜间两套默认主题。在宿主的 `values`、`value
     <string name="matisse_empty_permission_media_title">无法访问相册</string>
     <string name="matisse_empty_error_title">加载失败</string>
     <string name="matisse_empty_error_subtitle">相册内容加载失败，请重试</string>
+    <string name="matisse_content_description_back">返回</string>
+    <string name="matisse_content_description_toggle_buckets">切换相册</string>
+    <string name="matisse_content_description_capture">拍照</string>
+    <string name="matisse_content_description_play_video">播放视频</string>
+    <string name="matisse_content_description_pause_video">暂停视频</string>
 </resources>
 ```
 
-图标为 XML 矢量，覆盖同名 drawable 即可：`ic_matisse_arrow_back`、`ic_matisse_arrow_drop_down`、`ic_matisse_photo_camera`、`ic_matisse_play_arrow`、`ic_matisse_check`、`ic_matisse_placeholder`。
+图标为 XML 矢量，覆盖同名 drawable 即可：`ic_matisse_arrow_back`、`ic_matisse_arrow_drop_down`、`ic_matisse_photo_camera`、`ic_matisse_play_arrow`、`ic_matisse_pause`、`ic_matisse_check`、`ic_matisse_placeholder`。
 
 # 六、声明权限
 
@@ -507,7 +524,7 @@ Matisse 不会在库 Manifest 中声明媒体读取权限。宿主需要根据 `
     android:maxSdkVersion="32" />
 ```
 
-仅图片时不必声明 `READ_MEDIA_VIDEO`，仅视频同理。未获得完整读取权限、且未启用部分访问时，无法进入选择界面。
+仅图片时不必声明 `READ_MEDIA_VIDEO`，仅视频同理。未获得完整读取权限、且未启用部分访问时，无法读取系统相册内容。
 
 **Android 14 部分访问（可选）**
 
